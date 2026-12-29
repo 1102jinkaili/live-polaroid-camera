@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <title>实况拍立得相机</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,319 +13,439 @@
 <style>
   *{box-sizing:border-box}
   :root{
-    --bg:#e6e7ea; --panel:#fbfbfc; --panel2:#eef0f2;
-    --ink:#22252a; --muted:#646b76; --faint:#98a0ab;
-    --line:rgba(34,37,42,.16); --line-soft:rgba(34,37,42,.09);
-    --graphite:#2b2f36; --red:#c93a30;
-    --cam-accent:#8a9099;
+    --bg:#000; --card:#141518; --card2:#1e1f23; --card3:#26272c;
+    --ink:#f5f5f7; --muted:rgba(235,235,245,.62); --faint:rgba(235,235,245,.38);
+    --line:rgba(255,255,255,.14); --line-soft:rgba(255,255,255,.08);
+    --red:#ff453a; --cam-accent:#8a9099;
     --serif:"Noto Serif SC","Songti SC","STSong",serif;
     --latin:"Marcellus","Noto Serif SC",serif;
   }
-  html,body{margin:0;padding:0}
+  html,body{margin:0;padding:0;height:100%}
   body{
-    background:
-      radial-gradient(1100px 620px at 50% -180px, rgba(255,255,255,.95) 0%, transparent 62%),
-      radial-gradient(900px 700px at 88% 112%, rgba(176,183,194,.35) 0%, transparent 60%),
-      linear-gradient(180deg,#eceef0 0%,var(--bg) 46%,#dedfe3 100%);
+    background:radial-gradient(900px 600px at 50% -10%,#1a1b1f 0%,#000 60%);
     color:var(--ink);
-    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
-    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
-    overflow-x:hidden;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    overflow:hidden;
     -webkit-tap-highlight-color:transparent;
     -webkit-font-smoothing:antialiased;
   }
   button,input{font:inherit;color:inherit}
-  button{cursor:pointer;background:none;border:none}
+  button{cursor:pointer;background:none;border:none;padding:0}
   [hidden]{display:none!important}
-  button:disabled{opacity:.42;cursor:default}
-  :focus-visible{outline:1.5px solid var(--graphite);outline-offset:2px}
+  button:disabled{opacity:.38;cursor:default}
+  :focus-visible{outline:1.5px solid #fff;outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-  .wrap{max-width:1140px;margin:0 auto;padding:20px 16px 56px}
-  @media(min-width:960px){
-    .wrap{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(350px,.98fr);gap:44px;align-items:start;padding-top:34px}
-    .stage-col{position:sticky;top:22px}
+  /* ================= app shell: viewfinder + controls ================= */
+  .app{
+    --dock:calc(140px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    position:relative;
+    width:min(540px,100vw);height:100dvh;margin:0 auto;
+    display:flex;flex-direction:column;
+    padding-top:env(safe-area-inset-top,0px);
+    background:#000;
   }
+  @media(min-width:640px){.app{border-left:1px solid var(--line-soft);border-right:1px solid var(--line-soft)}}
 
-  .masthead{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:2px 2px 16px}
-  .masthead .over{font-family:var(--latin);font-size:11px;letter-spacing:.34em;color:#7d848f;margin:0 0 6px}
-  .masthead h1{font-family:var(--serif);font-size:25px;line-height:1.25;margin:0;font-weight:700;letter-spacing:.04em}
-  .masthead .sub{color:var(--muted);font-size:13px;margin:6px 0 0;letter-spacing:.06em}
-  .live-pill{
-    flex:none;display:inline-flex;align-items:center;gap:7px;
-    border:1px solid var(--line);border-radius:999px;padding:7px 13px;
-    font-size:12px;color:var(--muted);background:rgba(255,255,255,.72);white-space:nowrap;
-    box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(60,68,82,.08);
-  }
-  .live-dot{width:7px;height:7px;border-radius:50%;background:#b6bcc5;flex:none}
-  .live-dot.on{background:var(--red);box-shadow:0 0 0 4px rgba(201,58,48,.16);animation:pulse 1.8s ease-in-out infinite}
-  @keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(201,58,48,.20)}50%{box-shadow:0 0 0 6px rgba(201,58,48,.04)}}
-
-  .tpl-chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:10px}
-  .tpl-chips .chip{grid-column:span 2}
-  .tpl-chips .chip:last-child{grid-column:3/span 2}
-  .chip{
-    min-height:52px;border:1px solid var(--line-soft);border-radius:14px;
-    background:linear-gradient(180deg,#ffffff 0%,#f0f1f3 58%,#e4e6ea 100%);
-    padding:8px 4px 7px;text-align:center;color:var(--muted);
-    box-shadow:inset 0 1px 0 #fff,0 4px 10px rgba(60,68,82,.07);
-    transition:border-color .25s,color .25s,background .25s;
-  }
-  .chip b{display:block;font-family:var(--serif);font-size:13.5px;font-weight:600;color:var(--ink);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .chip span{display:block;font-size:11px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .chip[aria-pressed="true"]{
-    border-color:#565d68;color:#3c424c;
-    background:linear-gradient(180deg,#f4f5f7 0%,#cfd3da 52%,#e8eaee 100%);
-    box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(34,37,42,.18),0 6px 14px rgba(60,68,82,.16);
-  }
-  .tpl-desc{color:var(--muted);font-size:13px;line-height:1.6;margin:0 2px 14px;min-height:21px}
-  .tpl-desc b{color:var(--ink);font-weight:600}
-
-
-  /* film library */
-  .film-lib{border:1px solid var(--line-soft);border-radius:18px;background:linear-gradient(180deg,#ffffff,#eceef1);box-shadow:inset 0 1px 0 #fff,0 8px 18px rgba(60,68,82,.10);padding:13px 14px 11px;margin:0 0 14px}
-  .film-lib-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .film-lib-head h2{font-family:var(--serif);font-size:16px;margin:0;font-weight:700;letter-spacing:.05em}
-  .film-lib-head p{color:var(--muted);font-size:12.5px;margin:3px 0 0;line-height:1.5}
-  .film-lib-head p b{color:var(--ink)}
-  .film-toggle{flex:none;min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid #565d68;background:linear-gradient(180deg,#454b55,#262a31);color:#f4f5f7;font-size:13.5px;font-weight:600;box-shadow:0 8px 16px rgba(34,37,42,.25),inset 0 1px 0 rgba(255,255,255,.35)}
-  .film-credit{color:var(--faint);font-size:11px;line-height:1.65;margin:10px 0 0}
-  .film-credit a{color:var(--muted);text-underline-offset:2px}
-  .film-groups{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 10px}
-  .film-group{min-height:38px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:13px;font-weight:600}
-  .film-group[aria-pressed="true"]{background:linear-gradient(180deg,#f4f5f7,#cfd3da);border-color:#565d68;color:var(--ink)}
-  .film-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:8px;max-height:340px;overflow-y:auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}
-  @media(max-width:420px){.film-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  .film-card{position:relative;text-align:left;border:1px solid var(--line-soft);border-radius:13px;background:linear-gradient(180deg,#fff,#f0f1f3);padding:10px 11px 9px 16px;min-height:64px;box-shadow:inset 0 1px 0 #fff;overflow:hidden}
-  .film-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;background:var(--stripe,#8a9099)}
-  .film-card b{display:block;font-size:13.5px;line-height:1.35;color:var(--ink);letter-spacing:.01em}
-  .film-card span{display:block;font-size:11px;color:var(--muted);margin-top:3px;line-height:1.45}
-  .film-card[aria-pressed="true"]{border-color:#3c424c;background:linear-gradient(180deg,#f7f8f9,#d6dae1);box-shadow:inset 0 0 0 1px #3c424c,0 6px 14px rgba(60,68,82,.18)}
-  .film-detail{border:1px solid var(--line-soft);border-radius:13px;background:rgba(255,255,255,.72);padding:11px 13px;color:var(--muted);font-size:13px;line-height:1.7;margin-top:10px}
-  .film-detail b{color:var(--ink)}
-  .film-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
-  .film-options .btn{min-height:42px;padding:9px 15px;font-size:13px}
+  /* viewfinder fills the whole screen; controls float over it */
   .stage{
-    position:relative;border:1px solid rgba(255,255,255,.9);border-radius:28px;
-    background:
-      radial-gradient(120% 70% at 50% -6%, rgba(255,255,255,.95) 0%, transparent 55%),
-      linear-gradient(180deg,#f4f5f7 0%,#e3e5e9 58%,#d6d9df 100%);
-    box-shadow:0 30px 56px rgba(70,78,94,.22),inset 0 1px 0 #fff,inset 0 0 0 1px rgba(34,37,42,.06);
-    padding:22px 14px 20px;overflow:hidden;
+    position:relative;flex:1;min-height:0;margin:0;
+    overflow:hidden;
+    background:radial-gradient(130% 80% at 50% 0%,#2b2c31 0%,#17181b 52%,#0b0b0d 100%);
   }
-  .flash-overlay{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:8}
+  /* blurred echo of the live frame fills the surround, Dazz-style,
+     so the area around the paper is image, not black background */
+  .vf-backdrop{
+    position:absolute;inset:0;width:100%;height:100%;z-index:0;
+    filter:blur(24px) brightness(.68) saturate(1.15);
+    transform:scale(1.22);pointer-events:none;
+  }
+  .stage::after{
+    content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(180deg,rgba(0,0,0,.30),transparent 14%,transparent 78%,rgba(0,0,0,.38));
+  }
+  .flash-overlay{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
   .flash-overlay.go{animation:flash .45s ease-out both}
   @keyframes flash{0%{opacity:0}12%{opacity:.95}100%{opacity:0}}
-  .shot-counter{
-    display:none;
-    position:absolute;top:14px;right:14px;z-index:5;
-    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:#4a505a;
-    background:rgba(255,255,255,.78);border:1px solid var(--line-soft);border-radius:999px;
-    padding:5px 11px;box-shadow:inset 0 1px 0 #fff;
+  .shot-counter{display:none}
+
+  .vf-top{
+    position:absolute;top:0;left:0;right:0;z-index:6;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 14px 0;pointer-events:none;
   }
-
-  /* real camera bodies (SVG, one per template) */
-  .camera-stage{position:relative;z-index:3;width:min(460px,96%);margin:0 auto}
-  .cam-svg{width:100%;height:auto;display:block;filter:drop-shadow(0 22px 26px rgba(55,62,76,.35))}
-  .cam-svg text{user-select:none}
-
-  .paper-wrap{position:relative;z-index:2;margin-top:12px;display:flex;justify-content:center}
-  canvas#stageCanvas{width:min(440px,100%);height:auto;display:block;filter:drop-shadow(0 24px 28px rgba(55,62,76,.30))}
-
-  .cam-prompt{
-    position:absolute;z-index:6;left:50%;transform:translateX(-50%);
-    bottom:202px;width:min(400px,calc(100% - 36px));
-    background:rgba(252,252,253,.90);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-    border:1px solid rgba(255,255,255,.95);border-radius:20px;
-    padding:20px 20px 16px;text-align:center;
-    box-shadow:0 24px 48px rgba(55,62,76,.28),inset 0 1px 0 #fff,0 0 0 1px rgba(34,37,42,.07);
+  .vf-top>*{pointer-events:auto}
+  .live-pill{
+    display:inline-flex;align-items:center;gap:7px;min-height:32px;
+    border:1px solid var(--line-soft);border-radius:999px;padding:5px 11px;
+    font-size:12px;color:var(--muted);background:rgba(10,10,12,.34);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);white-space:nowrap;
   }
-  .cam-prompt h2{font-family:var(--serif);font-size:18px;margin:0 0 7px;font-weight:700;letter-spacing:.03em}
-  .cam-prompt p{color:var(--muted);font-size:13px;line-height:1.7;margin:0 0 15px}
-  .cam-prompt .row{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
-  .cam-prompt .demo-link{display:block;margin:13px auto 0;color:var(--faint);font-size:12.5px;text-decoration:underline;text-underline-offset:3px;padding:6px}
-
-  .stage-status{position:relative;z-index:3;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.6;margin:14px 6px 0;min-height:22px}
-  .stage-status b{color:var(--ink);font-weight:600}
-
-  .shutter-row{display:flex;align-items:center;justify-content:center;gap:34px;margin-top:14px;position:relative;z-index:3}
-  .round-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;width:64px}
-  .round-wrap span{font-size:11.5px;color:var(--muted);letter-spacing:.08em}
-  .round-btn{
-    width:54px;height:54px;border-radius:50%;border:1px solid var(--line);
-    background:linear-gradient(180deg,#ffffff 0%,#e9ebef 60%,#d9dce2 100%);
-    color:var(--ink);display:flex;align-items:center;justify-content:center;
-    box-shadow:0 8px 16px rgba(60,68,82,.16),inset 0 1px 0 #fff;
-    transition:transform .12s,border-color .2s;
-  }
-  .round-btn svg{width:21px;height:21px}
-  .round-btn:active{transform:scale(.94)}
-  .shutter-wrap{display:flex;flex-direction:column;align-items:center;gap:6px}
-  .shutter-wrap span{font-size:11.5px;color:var(--muted);letter-spacing:.14em}
-  .shutter{
-    width:82px;height:82px;border-radius:50%;flex:none;position:relative;color:#fff;
-    font-family:var(--serif);font-size:14px;font-weight:700;letter-spacing:.22em;text-indent:.22em;
-    background:radial-gradient(circle at 36% 28%,#e8705f,#c93a30 55%,#93271e);
-    box-shadow:
-      0 12px 24px rgba(201,58,48,.32),inset 0 2px 4px rgba(255,255,255,.45),inset 0 -6px 12px rgba(0,0,0,.35),
-      0 0 0 6px #eef0f2,0 0 0 7.5px #aeb4bf;
-    transition:transform .12s;
-  }
-  .shutter:active{transform:scale(.94)}
-  .shutter:disabled{box-shadow:0 0 0 6px #eef0f2,0 0 0 7.5px #c6cbd4}
-
-  .result-actions{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:16px;position:relative;z-index:3}
-
-  /* camera tools: flash / timer / grid / exposure, silver-grey pills */
-  .cam-tools{
-    position:relative;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px;
-    margin:12px 2px 0;padding:9px 10px;border-radius:18px;
+  .live-dot{width:7px;height:7px;border-radius:50%;background:#636366;flex:none}
+  .live-dot.on{background:var(--red);box-shadow:0 0 0 4px rgba(255,69,58,.18);animation:pulse 1.8s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(255,69,58,.22)}50%{box-shadow:0 0 0 6px rgba(255,69,58,.05)}}
+  .vf-title{
+    position:absolute;left:50%;top:10px;transform:translateX(-50%);
+    font-size:14.5px;font-weight:600;letter-spacing:.06em;color:#fff;white-space:nowrap;
+    padding:6px 14px;border-radius:999px;background:rgba(10,10,12,.42);
     border:1px solid var(--line-soft);
-    background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(228,231,236,.92));
-    box-shadow:inset 0 1px 0 #fff,0 8px 18px rgba(60,68,82,.12);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    text-shadow:0 1px 8px rgba(0,0,0,.6);pointer-events:none;
   }
-  .tool-btn{
-    flex:none;min-height:46px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);
-    background:linear-gradient(180deg,#ffffff 0%,#eef0f3 58%,#dde0e6 100%);
-    color:var(--muted);display:inline-flex;align-items:center;gap:7px;
-    box-shadow:inset 0 1px 0 #fff,0 4px 10px rgba(60,68,82,.10);
-    transition:transform .12s,border-color .2s,color .2s;
+  .more-btn{
+    width:38px;height:38px;border-radius:50%;flex:none;
+    display:flex;align-items:center;justify-content:center;color:#fff;
+    background:rgba(10,10,12,.34);border:1px solid var(--line-soft);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   }
-  .tool-btn svg{width:18px;height:18px;flex:none}
-  .tool-btn .tool-label{font-size:12px;letter-spacing:.06em}
-  .tool-btn b{font-size:13px;color:var(--ink);font-weight:700;min-width:2em;text-align:left}
-  .tool-btn:active{transform:scale(.96)}
-  .tool-btn[aria-pressed="true"]{
-    border-color:#565d68;color:#3c424c;
-    background:linear-gradient(180deg,#f4f5f7 0%,#c9ced7 52%,#e8eaee 100%);
-    box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(34,37,42,.18),0 6px 14px rgba(60,68,82,.16);
+  .more-btn svg{width:20px;height:20px}
+  .more-btn:active{background:rgba(60,60,66,.6)}
+
+  .paper-wrap{
+    position:absolute;inset:8px 0 calc(var(--dock) + 6px);z-index:2;
+    display:flex;align-items:center;justify-content:center;
   }
-  .ev-wrap{flex:1 1 170px;min-width:0;display:flex;align-items:center;gap:9px;padding:0 4px}
-  .ev-name{flex:none;font-size:12px;color:var(--muted);letter-spacing:.06em;padding:8px 2px}
-  .ev-wrap input[type="range"]{flex:1;min-width:0;height:32px;accent-color:#3c424c;cursor:pointer}
-  .ev-value{flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--ink);min-width:44px;text-align:right}
-  .countdown{
-    position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;
+  .stage[data-mode="done"] .paper-wrap{inset:48px 0 calc(var(--dock) + 196px)}
+  .canvas-box{position:relative;line-height:0}
+  canvas#stageCanvas{display:block;border-radius:16px;box-shadow:0 26px 50px rgba(0,0,0,.55)}
+  /* frameless bodies (Sony / Nikon / 135 film / CCD): no white frame line,
+     no rounded card edge in the viewfinder — the image itself is the frame */
+  .stage.frameless canvas#stageCanvas{border-radius:0;box-shadow:none}
+  .stage.frameless .vf-frame{display:none}
+  .stage.gallery canvas#stageCanvas{cursor:zoom-in}
+  .vf-frame{
+    position:absolute;inset:10px;border:1.5px solid rgba(255,255,255,.88);
+    border-radius:20px;pointer-events:none;z-index:3;
+    box-shadow:0 0 0 1px rgba(0,0,0,.18);
+  }
+  .stage[data-mode="done"] .vf-frame,.stage[data-mode="developing"] .vf-frame{display:none}
+  .focus-box{
+    position:absolute;z-index:5;width:76px;height:76px;margin:-38px 0 0 -38px;
+    border:2px solid #ffd60a;border-radius:8px;pointer-events:none;
+    box-shadow:0 0 0 1px rgba(0,0,0,.4),inset 0 0 0 1px rgba(0,0,0,.25);
+    animation:focusIn .32s ease-out both;
+  }
+  .focus-box::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#ffd60a}
+  .focus-box.locked{border-color:#30d158}
+  .focus-box.locked::after{background:#30d158}
+  @keyframes focusIn{0%{transform:scale(1.45);opacity:.4}100%{transform:scale(1);opacity:1}}
+
+  .vf-bottom{
+    position:absolute;left:0;right:0;bottom:calc(var(--dock) + 2px);z-index:6;
+    display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 16px;
     pointer-events:none;
   }
+  .vf-bottom>*{pointer-events:auto}
+  .stage[data-mode="done"] .vf-bottom{display:none}
+  .stage-status{
+    margin:0;max-width:94%;text-align:center;
+    font-size:12px;line-height:1.5;color:rgba(235,235,245,.82);
+    background:rgba(10,10,12,.34);border-radius:14px;padding:6px 12px;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  }
+  .stage-status:empty{display:none}
+  .stage-status b{color:#fff;font-weight:600}
+  .capsules{display:flex;gap:10px;justify-content:center}
+  .capsule{
+    min-width:52px;height:42px;padding:0 15px;border-radius:999px;
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    background:rgba(16,16,19,.52);border:1px solid rgba(255,255,255,.08);
+    color:#fff;font-size:14px;font-weight:600;letter-spacing:.02em;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    box-shadow:0 6px 16px rgba(0,0,0,.32);
+    transition:transform .12s,background .2s;max-width:44vw;
+  }
+  .capsule svg{width:18px;height:18px;flex:none}
+  .capsule span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .capsule:active{transform:scale(.95);background:rgba(44,44,50,.9)}
+
+  .countdown{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;pointer-events:none}
   .countdown span{
     width:118px;height:118px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-    font-family:var(--latin);font-size:58px;color:#f4f5f7;
-    background:radial-gradient(circle at 36% 28%,rgba(90,98,110,.88),rgba(34,37,42,.88) 68%);
-    border:1px solid rgba(255,255,255,.65);
-    box-shadow:0 24px 48px rgba(34,37,42,.38),inset 0 1px 0 rgba(255,255,255,.45);
+    font-family:var(--latin);font-size:58px;color:#fff;
+    background:rgba(16,16,19,.72);border:1px solid rgba(255,255,255,.35);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
     animation:countPop .9s ease-out both;
   }
   @keyframes countPop{0%{transform:scale(1.22);opacity:.55}35%{transform:scale(1);opacity:1}100%{transform:scale(.97);opacity:.92}}
-  .focus-box{
-    position:absolute;z-index:5;width:76px;height:76px;margin:-38px 0 0 -38px;
-    border:2px solid #ffd34d;border-radius:6px;pointer-events:none;
-    box-shadow:0 0 0 1px rgba(20,24,30,.45),inset 0 0 0 1px rgba(20,24,30,.30);
-    animation:focusIn .32s ease-out both;
-  }
-  .focus-box::after{
-    content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;
-    border-radius:50%;background:#ffd34d;box-shadow:0 0 0 1px rgba(20,24,30,.45);
-  }
-  .focus-box.locked{border-color:#69db7c}
-  .focus-box.locked::after{background:#69db7c}
-  @keyframes focusIn{0%{transform:scale(1.45);opacity:.4}100%{transform:scale(1);opacity:1}}
-  @media(max-width:420px){
-    .tool-btn{padding:7px 10px;gap:5px}
-    .tool-btn .tool-label{display:none}
-    .ev-wrap{flex-basis:100%}
-  }
 
+  .cam-prompt{
+    position:absolute;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(var(--dock) + 58px);
+    width:min(400px,calc(100% - 36px));
+    background:rgba(22,22,26,.80);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border:1px solid rgba(255,255,255,.14);border-radius:24px;
+    padding:20px 20px 16px;text-align:center;
+    box-shadow:0 28px 56px rgba(0,0,0,.55);
+  }
+  .cam-prompt h2{font-size:17px;margin:0 0 7px;font-weight:700;letter-spacing:.03em}
+  .cam-prompt p{color:var(--muted);font-size:13px;line-height:1.7;margin:0 0 15px}
+  .cam-prompt .row{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
+  .cam-prompt .demo-link{display:block;margin:12px auto 0;color:var(--faint);font-size:12.5px;text-decoration:underline;text-underline-offset:3px;padding:6px}
+
+  .gallery-plate{
+    position:absolute;z-index:6;left:18px;right:18px;bottom:calc(var(--dock) + 116px);
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    pointer-events:none;
+  }
+  .gallery-plate .gp-main{font-family:var(--serif);font-size:14.5px;font-weight:600;letter-spacing:.04em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+  .gallery-plate .gp-main span{color:var(--muted);font-weight:500}
+  .gallery-plate .gp-meta{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+  .gallery-plate .gp-hint{flex-basis:100%;font-size:12px;color:var(--faint)}
+  .result-actions{
+    position:absolute;z-index:6;left:0;right:0;bottom:calc(var(--dock) + 8px);
+    display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 12px;
+  }
+  .result-actions .btn{min-height:46px;padding:10px 17px;font-size:14px}
+
+  /* ================= bottom controls: translucent dock over the frame ================= */
+  .controls{
+    position:absolute;left:0;right:0;bottom:0;z-index:20;
+    padding:10px 24px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:linear-gradient(180deg,transparent,rgba(0,0,0,.28) 38%,rgba(0,0,0,.68));
+    text-shadow:0 1px 6px rgba(0,0,0,.65);
+  }
+  .tool-row{display:flex;justify-content:space-between;max-width:430px;margin:0 auto}
+  .tool-btn{
+    width:56px;min-height:44px;border-radius:16px;color:#fff;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    transition:transform .12s,background .2s;
+  }
+  .tool-btn svg{width:22px;height:22px;filter:drop-shadow(0 1px 5px rgba(0,0,0,.7))}
+  .tool-btn .tool-label{display:none}
+  .tool-btn b{font-size:10.5px;font-weight:600;color:rgba(235,235,245,.72);letter-spacing:.04em;line-height:1}
+  .tool-btn[aria-pressed="true"] b{color:#fff}
+  .tool-btn:active{transform:scale(.92);background:var(--card2)}
+  .shutter-row{
+    display:flex;align-items:flex-end;justify-content:space-between;
+    max-width:450px;margin:2px auto 0;
+  }
+  .side-btn{
+    width:78px;display:flex;flex-direction:column;align-items:center;gap:5px;
+    color:var(--muted);transition:transform .12s;
+  }
+  .side-btn:active{transform:scale(.95)}
+  .side-btn em{font-style:normal;font-size:11px;letter-spacing:.06em;white-space:nowrap;max-width:78px;overflow:hidden;text-overflow:ellipsis}
+  .thumb-box{
+    width:50px;height:50px;border-radius:12px;overflow:hidden;flex:none;
+    border:1px solid rgba(255,255,255,.22);background:var(--card2);
+    display:flex;align-items:center;justify-content:center;color:var(--faint);
+    box-shadow:0 10px 22px rgba(0,0,0,.5);
+  }
+  .thumb-box img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb-box svg{width:24px;height:24px}
+  .camera-stage{display:block;width:64px;line-height:0}
+  .cam-svg{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 14px rgba(0,0,0,.65))}
+  .cam-svg text{user-select:none}
+  .shutter-wrap{display:flex;flex-direction:column;align-items:center;gap:5px}
+  .shutter-wrap span{font-size:11px;color:var(--faint);letter-spacing:.14em;white-space:nowrap}
+  .shutter{
+    width:68px;height:68px;border-radius:50%;flex:none;
+    background:radial-gradient(circle at 38% 32%,#ffffff,#e8e8ec 72%,#d4d4da);
+    border:6px solid #101012;color:transparent;font-size:0;
+    box-shadow:0 0 0 2.5px rgba(255,255,255,.55),0 14px 30px rgba(0,0,0,.6);
+    transition:transform .12s;
+  }
+  .shutter:active{transform:scale(.93)}
+  .shutter:disabled{opacity:.5}
+
+  /* ================= buttons / fields (shared) ================= */
   .btn-row{display:flex;flex-wrap:wrap;gap:10px}
   .btn{
-    min-height:47px;padding:11px 19px;border-radius:999px;border:1px solid var(--line);
-    background:linear-gradient(180deg,#ffffff 0%,#eff1f4 58%,#e0e3e8 100%);
-    color:var(--ink);font-size:14px;font-weight:600;letter-spacing:.02em;
+    min-height:48px;padding:11px 19px;border-radius:999px;border:1px solid var(--line);
+    background:var(--card2);color:var(--ink);font-size:14px;font-weight:600;letter-spacing:.02em;
     display:inline-flex;align-items:center;gap:8px;justify-content:center;
-    box-shadow:inset 0 1px 0 #fff,0 5px 12px rgba(60,68,82,.10);
-    transition:transform .12s,border-color .2s;
+    transition:transform .12s,background .2s;
   }
   .btn svg{width:17px;height:17px;flex:none}
   .btn:active{transform:scale(.97)}
-  .btn.primary{
-    background:linear-gradient(180deg,#454b55 0%,#2b2f36 58%,#1d2026 100%);
-    border-color:#171a1f;color:#f4f5f7;
-    box-shadow:0 10px 20px rgba(34,37,42,.28),inset 0 1px 0 rgba(255,255,255,.35);
-  }
-  .btn.ghost{background:transparent;color:var(--muted);box-shadow:none}
-  .btn[aria-pressed="true"]{border-color:#565d68;color:var(--ink)}
+  .btn.primary{background:#fff;border-color:#fff;color:#0a0a0c}
+  .btn.ghost{background:transparent;color:var(--muted);border-color:transparent}
+  .btn[aria-pressed="true"]{border-color:#fff;color:#fff}
   .btn.wide{flex:1 1 158px}
+  .btn.danger{color:#ff6961}
 
-  .section{margin-top:30px;border-top:1px solid var(--line);padding-top:24px}
-  @media(min-width:960px){.section:first-child{margin-top:4px;border-top:none;padding-top:0}}
-  .section>h2{font-family:var(--serif);font-size:17px;margin:0 0 6px;font-weight:700;letter-spacing:.04em}
+  /* ================= sheets ================= */
+  .sheet-backdrop{
+    position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.62);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    display:flex;align-items:flex-end;justify-content:center;
+    opacity:0;transition:opacity .28s;
+  }
+  .sheet-backdrop.open{opacity:1}
+  .sheet{
+    position:relative;width:min(560px,100%);max-height:93dvh;overflow-y:auto;
+    background:#0c0c0e;border:1px solid var(--line-soft);border-bottom:none;
+    border-radius:30px 30px 0 0;
+    padding:12px 20px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translateY(44px);transition:transform .34s cubic-bezier(.22,.9,.3,1);
+    box-shadow:0 -28px 64px rgba(0,0,0,.7);
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  }
+  .sheet-backdrop.open .sheet{transform:translateY(0)}
+  @media(min-width:640px){
+    .sheet-backdrop{align-items:center;padding:22px}
+    .sheet{border-radius:30px;border-bottom:1px solid var(--line-soft)}
+  }
+  .sheet-grab{width:42px;height:5px;border-radius:3px;background:rgba(255,255,255,.28);margin:2px auto 14px}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+  .sheet-head h2{font-size:19px;margin:0;font-weight:700;letter-spacing:.03em}
+  .sheet-close-x{
+    width:38px;height:38px;border-radius:50%;flex:none;background:var(--card2);color:var(--muted);
+    display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1;
+  }
+  .sheet-close-round{
+    position:sticky;bottom:6px;display:flex;margin:20px auto 2px;
+    width:58px;height:58px;border-radius:50%;background:var(--card3);color:#fff;
+    align-items:center;justify-content:center;
+    box-shadow:0 14px 30px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.12);
+    transition:transform .12s;
+  }
+  .sheet-close-round svg{width:26px;height:26px}
+  .sheet-close-round:active{transform:scale(.93)}
+
+  /* camera picker row */
+  .tpl-chips{
+    display:flex;gap:16px;overflow-x:auto;padding:16px 2px 8px;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  }
+  .tpl-chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:none;width:112px;text-align:center;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:7px;
+    transition:transform .15s;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip-svg{width:112px;height:auto;display:block;filter:drop-shadow(0 14px 18px rgba(0,0,0,.65))}
+  .chip b{
+    display:inline-block;font-size:13px;font-weight:600;color:var(--ink);
+    padding:4px 13px;border-radius:999px;letter-spacing:.02em;white-space:nowrap;
+    transition:background .2s,color .2s;
+  }
+  .chip span{display:block;font-size:11px;color:var(--faint);white-space:nowrap;max-width:112px;overflow:hidden;text-overflow:ellipsis}
+  .chip[aria-pressed="true"] b{background:#fff;color:#0a0a0c}
+  .chip[aria-pressed="true"] .chip-svg{filter:drop-shadow(0 0 0 rgba(0,0,0,0)) drop-shadow(0 14px 18px rgba(0,0,0,.65))}
+  .tpl-desc{color:var(--muted);font-size:13px;line-height:1.65;margin:8px 2px 4px}
+  .tpl-desc b{color:var(--ink);font-weight:600}
+
+  /* film / paper libraries */
+  .film-lib{border-top:1px solid var(--line-soft);padding:18px 0 6px;margin-top:14px}
+  .film-lib-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .film-lib-head h2{font-size:16.5px;margin:0;font-weight:700;letter-spacing:.04em}
+  .film-lib-head p{color:var(--muted);font-size:12.5px;margin:3px 0 0;line-height:1.5}
+  .film-lib-head p b{color:var(--ink)}
+  .film-toggle{
+    flex:none;min-height:40px;padding:9px 15px;border-radius:999px;
+    border:1px solid var(--line);background:var(--card2);color:var(--ink);
+    font-size:12.5px;font-weight:600;max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .film-credit{color:var(--faint);font-size:11px;line-height:1.65;margin:12px 0 0}
+  .film-credit a{color:var(--muted);text-underline-offset:2px}
+  .film-groups{display:flex;gap:8px;overflow-x:auto;margin:16px 0 4px;padding-bottom:4px;scrollbar-width:none}
+  .film-groups::-webkit-scrollbar{display:none}
+  .film-group{
+    flex:none;min-height:38px;padding:8px 16px;border-radius:999px;
+    border:1px solid var(--line);background:transparent;color:var(--muted);
+    font-size:13px;font-weight:600;white-space:nowrap;
+  }
+  .film-group[aria-pressed="true"]{background:#fff;border-color:#fff;color:#0a0a0c}
+  .film-grid{
+    display:flex;gap:12px;overflow-x:auto;padding:12px 2px 8px;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  }
+  .film-grid::-webkit-scrollbar{display:none}
+  .film-card{
+    position:relative;flex:none;width:188px;text-align:left;
+    border:1px solid var(--line-soft);border-radius:18px;background:var(--card);
+    padding:16px 15px 14px 20px;min-height:96px;overflow:hidden;
+    transition:border-color .2s,background .2s,transform .12s;
+  }
+  .film-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;background:var(--stripe,#8a9099)}
+  .film-card:active{transform:scale(.97)}
+  .film-card b{display:block;font-size:14px;line-height:1.4;color:var(--ink)}
+  .film-card span{display:block;font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.55}
+  .film-card[aria-pressed="true"]{border-color:#fff;background:var(--card3);box-shadow:inset 0 0 0 1px #fff}
+  .film-card[aria-pressed="true"]::after{
+    content:"✓";position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;
+    background:#fff;color:#0a0a0c;font-size:13px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .film-detail{border:1px solid var(--line-soft);border-radius:16px;background:var(--card);padding:12px 14px;color:var(--muted);font-size:13px;line-height:1.7;margin-top:8px}
+  .film-detail b{color:var(--ink)}
+  .film-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .film-options .btn{min-height:44px;padding:9px 16px;font-size:13px}
+
+  /* sections inside sheets */
+  .section{margin-top:26px;border-top:1px solid var(--line-soft);padding-top:22px}
+  .sheet .section:first-of-type{margin-top:8px;border-top:none;padding-top:6px}
+  .section>h2{font-size:17px;margin:0 0 6px;font-weight:700;letter-spacing:.04em}
   .section>.sub{color:var(--muted);font-size:13.5px;margin:0 0 15px;line-height:1.7}
-
+  .section>.sub b{color:var(--ink)}
   .caption-grid{display:grid;gap:12px}
   @media(min-width:560px){.caption-grid{grid-template-columns:1fr auto}}
   .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px;letter-spacing:.06em}
   .field input{
-    width:100%;min-height:48px;border-radius:13px;border:1px solid var(--line);
-    background:#fff;padding:11px 15px;font-size:15px;color:var(--ink);
-    box-shadow:inset 0 2px 5px rgba(60,68,82,.08);
+    width:100%;min-height:50px;border-radius:14px;border:1px solid var(--line);
+    background:var(--card);padding:11px 15px;font-size:15px;color:var(--ink);
   }
   .field input::placeholder{color:var(--faint)}
-  input[type="date"]{color-scheme:light}
-
+  input[type="date"]{color-scheme:dark}
   .note{
-    border:1px solid var(--line-soft);border-radius:16px;
-    background:linear-gradient(180deg,#ffffff,#eef0f3);
+    border:1px solid var(--line-soft);border-radius:16px;background:var(--card);
     padding:14px 16px;color:var(--muted);font-size:13px;line-height:1.75;margin-top:14px;
-    box-shadow:inset 0 1px 0 #fff;
   }
   .note b{color:var(--ink);font-weight:600}
-  .progress-line{height:5px;border-radius:3px;background:#d3d7de;overflow:hidden;margin-top:14px;display:none}
-  .progress-line i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9aa2ae,#3c424c);border-radius:3px;transition:width .15s}
+  .progress-line{height:5px;border-radius:3px;background:var(--card3);overflow:hidden;margin-top:14px;display:none}
+  .progress-line i{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .15s}
   .export-status{font-size:13px;color:var(--muted);line-height:1.65;margin-top:9px;min-height:19px}
+  .ev-wrap{display:flex;align-items:center;gap:12px;margin-top:6px}
+  .ev-name{flex:none;font-size:13px;color:var(--muted);padding:10px 2px}
+  .ev-wrap input[type="range"]{flex:1;min-width:0;height:36px;accent-color:#fff;cursor:pointer}
+  .ev-value{flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--ink);min-width:52px;text-align:right}
 
-  .wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:16px}
-  .wall-empty{border:1px dashed rgba(34,37,42,.28);border-radius:16px;padding:28px 16px;text-align:center;color:var(--faint);font-size:13px;line-height:1.8;background:rgba(255,255,255,.45)}
+  /* photo wall */
+  .wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:18px 14px;padding-top:6px}
+  .wall-empty{border:1px dashed rgba(255,255,255,.25);border-radius:18px;padding:30px 16px;text-align:center;color:var(--faint);font-size:13px;line-height:1.8}
   .shot{position:relative}
-  .shot-main{display:block;width:100%;padding:0;text-align:center}
-  .shot img{width:100%;height:auto;display:block;border-radius:5px;box-shadow:0 14px 24px rgba(55,62,76,.28);background:#fff}
+  .shot-main{display:block;width:100%;text-align:center}
+  .shot img{
+    width:100%;height:auto;display:block;border-radius:6px;background:#f4f1ea;padding:5px;
+    border:1px solid rgba(255,255,255,.14);box-shadow:0 16px 30px rgba(0,0,0,.55);
+  }
+  .shot.frameless img{padding:0;background:none;border:none;border-radius:4px}
   .shot .meta{display:block;color:var(--muted);font-size:11px;margin-top:8px;line-height:1.45}
   .shot .del{
     position:absolute;top:-8px;right:-8px;width:34px;height:34px;border-radius:50%;
-    border:1px solid var(--line);background:#fff;color:var(--ink);font-size:15px;line-height:1;
-    display:flex;align-items:center;justify-content:center;box-shadow:0 5px 12px rgba(55,62,76,.22);z-index:2;
+    border:1px solid var(--line);background:var(--card3);color:#fff;font-size:15px;line-height:1;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 6px 14px rgba(0,0,0,.5);z-index:2;
   }
   .tilt-a{transform:rotate(-1.5deg)}.tilt-b{transform:rotate(1.3deg)}.tilt-c{transform:rotate(-.6deg)}
-
-  /* photo wall toolbar / multi-select / batch */
   .wall-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-  .wall-tools .btn{min-height:42px;padding:9px 15px;font-size:13.5px}
-  .wall-tools .btn.danger{color:var(--red)}
-  .wall-status{color:var(--muted);font-size:12.5px;line-height:1.65;margin:12px 0 0}
+  .wall-tools .btn{min-height:44px;padding:9px 16px;font-size:13.5px}
+  .wall-status{color:var(--muted);font-size:12.5px;line-height:1.65;margin:14px 0 0}
   .wall-status b{color:var(--ink);font-weight:600}
   .wall-note{color:var(--faint);font-size:12px;line-height:1.65;margin:6px 0 0}
   #wallProgress{margin:0 0 14px}
   .shot .check{
     position:absolute;top:8px;left:8px;width:29px;height:29px;border-radius:50%;z-index:2;
-    border:1.5px solid rgba(34,37,42,.35);background:rgba(255,255,255,.92);color:#fff;
-    display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;
-    box-shadow:0 4px 10px rgba(55,62,76,.25);pointer-events:none;
+    border:1.5px solid rgba(255,255,255,.5);background:rgba(10,10,12,.55);color:#0a0a0c;
+    display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;pointer-events:none;
   }
-  .shot.selected .check{background:linear-gradient(180deg,#454b55,#262a31);border-color:#262a31}
-  .shot.selected img{outline:3px solid var(--graphite);outline-offset:2px}
-  .wall.selecting .shot:not(.selected) img{opacity:.7}
+  .shot.selected .check{background:#fff;border-color:#fff}
+  .shot.selected img{outline:3px solid #fff;outline-offset:2px}
+  .wall.selecting .shot:not(.selected) img{opacity:.62}
   .batch-previews{
     display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
-    max-height:42dvh;overflow-y:auto;padding:4px 2px;margin-bottom:16px;
-    -webkit-overflow-scrolling:touch;
+    max-height:42dvh;overflow-y:auto;padding:4px 2px;margin-bottom:16px;-webkit-overflow-scrolling:touch;
   }
   .batch-previews img{
-    width:100%;aspect-ratio:4/5;object-fit:cover;display:block;border-radius:8px;
-    border:1px solid rgba(96,86,70,.20);background:#dfe2e7;
-    box-shadow:0 8px 18px rgba(55,62,76,.22);
+    width:100%;aspect-ratio:4/5;object-fit:cover;display:block;border-radius:9px;
+    border:1px solid var(--line-soft);background:var(--card2);
     -webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto;
   }
 
+  /* save / batch / confirm sheets */
   .save-backdrop{
-    position:fixed;inset:0;z-index:60;background:rgba(38,42,50,.52);
+    position:fixed;inset:0;z-index:96;background:rgba(0,0,0,.66);
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
     display:flex;align-items:flex-end;justify-content:center;
     opacity:0;transition:opacity .28s;
@@ -332,120 +453,75 @@
   .save-backdrop.open{opacity:1}
   .save-sheet{
     width:min(520px,100%);max-height:92dvh;overflow-y:auto;
-    background:linear-gradient(180deg,#fbfbfc,#e9ebef);
-    border:1px solid rgba(255,255,255,.95);border-bottom:none;
-    border-radius:26px 26px 0 0;padding:14px 20px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:#101012;border:1px solid var(--line-soft);border-bottom:none;
+    border-radius:28px 28px 0 0;
+    padding:14px 20px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     transform:translateY(34px);transition:transform .32s cubic-bezier(.22,.9,.3,1);
-    box-shadow:0 -24px 60px rgba(38,42,50,.35),0 0 0 1px rgba(34,37,42,.08);
+    box-shadow:0 -24px 60px rgba(0,0,0,.7);
   }
   .save-backdrop.open .save-sheet{transform:translateY(0)}
   @media(min-width:640px){
     .save-backdrop{align-items:center;padding:20px}
-    .save-sheet{border-radius:26px;border-bottom:1px solid rgba(255,255,255,.95)}
+    .save-sheet{border-radius:28px;border-bottom:1px solid var(--line-soft)}
   }
-  .save-grab{width:42px;height:4px;border-radius:2px;background:rgba(34,37,42,.25);margin:0 auto 16px}
-  .save-sheet h2{font-family:var(--serif);font-size:19px;margin:0 0 6px;text-align:center;letter-spacing:.04em}
+  .save-grab{width:42px;height:5px;border-radius:3px;background:rgba(255,255,255,.28);margin:0 auto 16px}
+  .save-sheet h2{font-size:19px;margin:0 0 6px;text-align:center;font-weight:700;letter-spacing:.03em}
   .save-sheet .hint{color:var(--muted);font-size:13.5px;line-height:1.75;text-align:center;margin:0 0 14px}
   .save-sheet .hint b{color:var(--ink)}
   .longpress-tip{
     display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;
-    background:linear-gradient(180deg,#3c424c,#262a31);color:#f2f3f5;border-radius:14px;
+    background:#fff;color:#0a0a0c;border-radius:14px;
     padding:11px 14px;font-size:13.5px;font-weight:600;line-height:1.55;margin:0 0 14px;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 18px rgba(34,37,42,.25);
   }
   .save-preview{display:flex;justify-content:center;margin-bottom:18px}
   .save-preview img,.save-preview video{
     max-width:100%;max-height:46dvh;width:auto;height:auto;border-radius:10px;
-    box-shadow:0 20px 40px rgba(55,62,76,.32);background:#dfe2e7;
+    border:1px solid var(--line-soft);box-shadow:0 24px 48px rgba(0,0,0,.6);background:var(--card2);
     -webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto;
   }
   .save-actions{display:grid;gap:10px}
-  .save-actions .btn{width:100%;min-height:52px;font-size:15px}
+  .save-actions .btn{width:100%;min-height:54px;font-size:15px}
 
-  /* ===== gallery presentation (after developing) ===== */
-  .stage{transition:background .6s ease,box-shadow .6s ease}
-  .stage.gallery{
-    background:
-      radial-gradient(90% 46% at 50% 0%, rgba(255,255,255,.98) 0%, transparent 58%),
-      radial-gradient(120% 90% at 50% 108%, rgba(96,104,118,.30) 0%, transparent 55%),
-      linear-gradient(180deg,#eef0f3 0%,#d9dce2 52%,#c3c8d1 100%);
-    box-shadow:0 36px 64px rgba(58,65,79,.30),inset 0 1px 0 #fff,inset 0 0 0 1px rgba(34,37,42,.10);
-  }
-  .stage.gallery .camera-stage{opacity:.94}
-  .camera-stage{transition:opacity .6s ease}
-  .paper-wrap{transition:padding .45s ease,margin .45s ease,box-shadow .45s ease,background .45s ease}
-  .stage.gallery .paper-wrap{
-    margin:14px 4px 0;padding:13px;border-radius:8px;
-    background:
-      repeating-linear-gradient(0deg,rgba(120,105,80,.028) 0 1px,transparent 1px 3px),
-      repeating-linear-gradient(90deg,rgba(120,105,80,.022) 0 1px,transparent 1px 3px),
-      linear-gradient(180deg,#fdfcf9 0%,#f4f1ea 100%);
-    border:1px solid rgba(96,86,70,.20);
-    box-shadow:
-      0 1px 2px rgba(55,62,76,.18),
-      0 14px 28px rgba(55,62,76,.22),
-      0 44px 72px rgba(55,62,76,.30),
-      inset 0 1px 0 #fff;
-  }
-  .stage.gallery canvas#stageCanvas{filter:drop-shadow(0 6px 14px rgba(55,62,76,.22));cursor:zoom-in}
-  .stage.frameless .paper-wrap{margin-top:8px}
-  .stage.frameless.gallery .paper-wrap{margin:14px 0 0;padding:0;background:none;border:none;box-shadow:0 24px 44px rgba(55,62,76,.30)}
-  .stage.frameless.gallery canvas#stageCanvas{filter:none;border-radius:3px}
-  .shot.frameless img{padding:0;background:none;border:none}
-  .gallery-plate{
-    position:relative;z-index:3;margin:16px 6px 0;padding-top:13px;
-    border-top:1px solid rgba(34,37,42,.16);
-    display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;
-  }
-  .gallery-plate .gp-main{font-family:var(--serif);font-size:15px;font-weight:600;letter-spacing:.05em;color:var(--ink)}
-  .gallery-plate .gp-main span{color:var(--muted);font-weight:500}
-  .gallery-plate .gp-meta{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;letter-spacing:.08em;color:#5c636e;white-space:nowrap}
-  .gallery-plate .gp-hint{flex-basis:100%;font-size:12.5px;color:var(--muted);letter-spacing:.04em}
-  .shot img{padding:5px;background:linear-gradient(180deg,#fdfcf9,#f1eee6);border:1px solid rgba(96,86,70,.18);box-shadow:0 2px 5px rgba(55,62,76,.16),0 16px 28px rgba(55,62,76,.26)}
-  .save-preview img,.save-preview video{border:1px solid rgba(96,86,70,.20);box-shadow:0 2px 6px rgba(55,62,76,.18),0 24px 48px rgba(55,62,76,.34)}
-
-  /* ===== fullscreen HD viewer ===== */
+  /* fullscreen HD viewer */
   .viewer{
     position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;
-    background:radial-gradient(100% 60% at 50% 0%,#3a4049 0%,#23262d 55%,#14161a 100%);
-    color:#eceef1;opacity:0;transition:opacity .28s ease;
+    background:radial-gradient(100% 60% at 50% 0%,#26272c 0%,#101012 55%,#000 100%);
+    color:#f5f5f7;opacity:0;transition:opacity .28s ease;
     padding-top:env(safe-area-inset-top,0px);
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
   .viewer.open{opacity:1}
   .viewer-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px 8px}
   .viewer-title{font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:.05em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .viewer-title span{color:#aeb4bf;font-weight:500}
+  .viewer-title span{color:var(--muted);font-weight:500}
   .viewer-actions{display:flex;gap:8px;flex:none}
   .viewer-btn{
-    min-height:42px;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.28);
-    background:rgba(255,255,255,.08);color:#f2f3f5;font-size:13.5px;font-weight:600;
+    min-height:42px;padding:9px 16px;border-radius:999px;border:1px solid var(--line);
+    background:rgba(255,255,255,.08);color:#fff;font-size:13.5px;font-weight:600;
   }
   .viewer-btn:active{background:rgba(255,255,255,.18)}
   .viewer-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;cursor:grab}
   .viewer-stage:active{cursor:grabbing}
   .viewer-stage img{
     max-width:min(94vw,1000px);max-height:100%;width:auto;height:auto;display:block;
-    border-radius:4px;background:#e8eaee;
-    box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.14);
-    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-    will-change:transform;
+    border-radius:5px;background:#e8eaee;
+    box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.14);
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;will-change:transform;
   }
   .viewer-foot{padding:10px 18px 16px;text-align:center}
-  .viewer-meta{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;letter-spacing:.1em;color:#aeb4bf}
-  .viewer-hint{font-size:12.5px;color:#c8ccd4;margin-top:5px;letter-spacing:.04em}
+  .viewer-meta{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;letter-spacing:.1em;color:var(--muted)}
+  .viewer-hint{font-size:12.5px;color:rgba(235,235,245,.8);margin-top:5px;letter-spacing:.04em}
 
   .toast{
     position:fixed;left:50%;transform:translate(-50%,16px);
-    bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    background:linear-gradient(180deg,#3c424c,#23262d);color:#f4f5f7;border-radius:999px;
+    bottom:calc(162px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:#f5f5f7;color:#0a0a0c;border-radius:999px;
     padding:12px 21px;font-size:14px;font-weight:600;line-height:1.45;
-    box-shadow:0 16px 34px rgba(34,37,42,.4);opacity:0;pointer-events:none;
-    transition:opacity .25s,transform .25s;z-index:80;
+    box-shadow:0 16px 38px rgba(0,0,0,.6);opacity:0;pointer-events:none;
+    transition:opacity .25s,transform .25s;z-index:110;
     max-width:min(92vw,500px);text-align:center;
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
-  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   @media(prefers-reduced-motion:reduce){
     .flash-overlay.go{animation:none}
     .live-dot.on{animation:none}
@@ -454,68 +530,113 @@
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="app">
 
-  <!-- ======= stage ======= -->
-  <div class="stage-col">
-    <div class="masthead">
-      <div>
-        <p class="over">LIVE&nbsp;FRAME&nbsp;ATELIER</p>
-        <h1>实况拍立得相机</h1>
-        <p class="sub">7 台相机 · 25 种胶片 · 9 种相纸 · 高清显影 · 保存到相册</p>
-      </div>
-      <div class="live-pill"><span class="live-dot" id="liveDot"></span><span id="liveLabel">正在开启摄像头…</span></div>
+  <!-- ======= viewfinder ======= -->
+  <section class="stage" id="stageSection" data-mode="shoot" aria-label="相机取景与显影区">
+    <canvas class="vf-backdrop" id="vfBackdrop" width="160" height="160" aria-hidden="true"></canvas>
+    <div class="flash-overlay" id="flashOverlay"></div>
+    <div class="countdown" id="countdown" hidden aria-live="assertive" aria-label="定时拍摄倒计时"><span id="countdownNum">3</span></div>
+    <div class="shot-counter" aria-label="剩余张数">剩余 <span id="shotCounter">08</span> 张</div>
+
+    <div class="vf-top">
+      <div class="live-pill"><span class="live-dot" id="liveDot"></span><span id="liveLabel">正在开启…</span></div>
+      <div class="vf-title" id="vfTitle">SX-70</div>
+      <button class="more-btn" id="moreBtn" type="button" aria-label="更多设置：留言、保存和摄像头">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
+      </button>
     </div>
 
-    <div class="tpl-chips" id="tplChips" role="group" aria-label="选择相机模版"></div>
-    <p class="tpl-desc" id="tplDesc"></p>
-
-
-    <div class="film-lib" id="filmLib">
-      <div class="film-lib-head">
-        <div>
-          <h2>胶片库</h2>
-          <p id="filmCurrent">未装胶片 · 用相机本色拍摄</p>
-        </div>
-        <button class="film-toggle" id="filmToggle" type="button" aria-expanded="false" aria-controls="filmPanel">选胶片 · 25 种</button>
+    <div class="paper-wrap" id="paperWrap">
+      <div class="canvas-box" id="canvasBox">
+        <canvas id="stageCanvas" width="1800" height="2200" tabindex="-1" aria-label="取景与照片显影预览，点按画面对焦"></canvas>
+        <div class="vf-frame" aria-hidden="true"></div>
+        <div class="focus-box" id="focusBox" hidden aria-hidden="true"></div>
       </div>
-      <div id="filmPanel" hidden>
-        <div class="film-groups" id="filmGroups" role="group" aria-label="按胶片类型分组"></div>
-        <div class="film-grid" id="filmGrid" role="group" aria-label="选择胶片"></div>
-        <p class="film-detail" id="filmDetail">选一卷胶片装进相机：取景预览和成片都会带上它的色彩性格，黑白胶片拍出来就是黑白，CineStill 800T 夜里高光会泛红晕。</p>
-        <div class="film-options">
-          <button class="btn" id="filmNoneBtn" type="button" aria-pressed="true">不用胶片</button>
-          <button class="btn" id="filmEdgeBtn" type="button" aria-pressed="true">片边齿孔：开</button>
-        </div>
-      </div>
-      <p class="film-credit">胶片清单来自开源项目 <a href="https://github.com/JamesQiu2005/SpektraLab" target="_blank" rel="noopener">SpektraLab</a>（基于 <a href="https://github.com/andreavolpato/spektrafilm" target="_blank" rel="noopener">spektrafilm</a>，胶片/相纸数据 CC BY-SA 4.0，引擎 GPL-3.0）。网页版为每种胶片的风格近似模拟，非其光谱引擎。</p>
     </div>
 
-    <div class="film-lib" id="paperLib">
-      <div class="film-lib-head">
-        <div>
-          <h2>相纸库</h2>
-          <p id="paperCurrent">未选相纸 · 标准呈现</p>
-        </div>
-        <button class="film-toggle" id="paperToggle" type="button" aria-expanded="false" aria-controls="paperPanel">选相纸 · 9 种</button>
-      </div>
-      <div id="paperPanel" hidden>
-        <div class="film-grid" id="paperGrid" role="group" aria-label="选择相纸"></div>
-        <p class="film-detail" id="paperDetail">选一种相纸和胶片叠加：同一卷胶片印在不同相纸上，对比、饱和、色偏和光泽都不一样。黑白相纸印彩色胶片也是黑白；黑白胶片配彩色相纸仍保留黑白，只借相纸的影调和纸基色调。</p>
-        <div class="film-options">
-          <button class="btn" id="paperNoneBtn" type="button" aria-pressed="true">不用相纸 / 标准</button>
-        </div>
-      </div>
-      <p class="film-credit">相纸清单同样来自开源项目 <a href="https://github.com/JamesQiu2005/SpektraLab" target="_blank" rel="noopener">SpektraLab</a>（胶片/相纸数据 CC BY-SA 4.0）。网页版为每种相纸性格的近似模拟，与胶片叠加生效，取景、成片、保存和照片墙同步。</p>
+    <div class="gallery-plate" id="galleryPlate" hidden>
+      <div class="gp-main" id="galleryPlateMain"></div>
+      <div class="gp-meta" id="galleryPlateMeta"></div>
+      <div class="gp-hint">点按照片全屏高清查看，双指或双击可放大细节。</div>
     </div>
 
-    <section class="stage" id="stageSection" aria-label="相机取景与显影区">
-      <div class="flash-overlay" id="flashOverlay"></div>
-      <div class="countdown" id="countdown" hidden aria-live="assertive" aria-label="定时拍摄倒计时"><span id="countdownNum">3</span></div>
-      <div class="shot-counter" aria-label="剩余张数">剩余 <span id="shotCounter">08</span> 张</div>
-      <div class="camera-stage" id="cameraStage" role="img" aria-label="SX-70 拍立得相机机身">
+    <div class="cam-prompt" id="camPrompt" hidden>
+      <h2 id="camPromptTitle">开启摄像头取景</h2>
+      <p id="camPromptText">画面会实时出现在取景框里，带上当前相机和胶片的色调。摆好姿势，按下快门就能拍。</p>
+      <div class="row">
+        <button class="btn primary" id="camPromptBtn" type="button">开启摄像头</button>
+        <button class="btn" id="camPromptImport" type="button">从相册导入</button>
+      </div>
+      <button class="demo-link" id="demoBtn" type="button">先用示例画面试拍</button>
+    </div>
 
-        <!-- SX-70 instant camera: silver shell, leather panel, eject slot -->
+    <div class="vf-bottom">
+      <p class="stage-status" id="stageStatus" aria-live="polite"></p>
+      <div class="capsules">
+        <button class="capsule" id="filmCapsule" type="button" aria-label="当前胶片，点按打开胶片库更换">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M14 4a2 2 0 1 0-4 0v9.3a4.5 4.5 0 1 0 4 0V4Z"/><circle cx="12" cy="17.5" r="1.6" fill="currentColor" stroke="none"/><path d="M12 15.9V8"/></svg>
+          <span id="filmCapsuleLabel">本色</span>
+        </button>
+        <button class="capsule" id="focalCapsule" type="button" aria-label="当前相机焦段，点按更换相机">
+          <span id="focalLabel">35mm</span>
+        </button>
+        <button class="capsule" id="evCapsule" type="button" aria-label="曝光补偿，点按逐档调整">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg>
+          <span id="evCapsuleLabel">0</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="result-actions" id="resultActions" hidden>
+      <button class="btn" id="backToLiveBtn" type="button">回到取景</button>
+      <button class="btn primary" id="quickVideoBtn" type="button">保存实况视频</button>
+      <button class="btn" id="quickPngBtn" type="button">保存静态图</button>
+      <button class="btn ghost" id="captionBtn" type="button">写留言</button>
+      <button class="btn ghost" id="replayBtn" type="button">重播显影</button>
+    </div>
+  </section>
+
+  <!-- ======= bottom controls ======= -->
+  <div class="controls">
+    <div class="tool-row" role="group" aria-label="相机小功能">
+      <button class="tool-btn" id="importBtn2" type="button" aria-label="从相册导入照片">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 3-3 3 3"/><path d="M18.5 2.5v5M16 5h5"/></svg>
+        <b>导入</b>
+      </button>
+      <button class="tool-btn" id="timerBtn" type="button" aria-pressed="false" aria-label="定时拍摄，点按切换关、3 秒、10 秒">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/></svg>
+        <span class="tool-label">定时</span><b id="timerLabel">关</b>
+      </button>
+      <button class="tool-btn" id="flashBtn" type="button" aria-pressed="true" aria-label="闪光灯模式，点按切换关、开、自动">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg>
+        <span class="tool-label">闪光</span><b id="flashModeLabel">自动</b>
+      </button>
+      <button class="tool-btn" id="gridBtn" type="button" aria-pressed="true" aria-label="取景网格线开关">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/></svg>
+        <span class="tool-label">网格</span><b id="gridLabel">开</b>
+      </button>
+      <button class="tool-btn" id="flipBtn" type="button" aria-label="切换前后镜头">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.4-6"/><path d="M20.8 2.8v4.4h-4.4"/></svg>
+        <b>翻转</b>
+      </button>
+    </div>
+
+    <div class="shutter-row">
+      <button class="side-btn" id="wallThumbBtn" type="button" aria-label="打开照片墙">
+        <span class="thumb-box">
+          <img id="wallThumbImg" alt="" hidden>
+          <svg id="wallThumbPlaceholder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg>
+        </span>
+        <em>照片墙</em>
+      </button>
+      <div class="shutter-wrap">
+        <button class="shutter" id="shutterBtn" type="button" aria-label="按下快门拍照">快门</button>
+        <span id="shutterHint">按下拍照</span>
+      </div>
+      <button class="side-btn" id="camSwitchBtn" type="button" aria-label="更换相机、胶片和相纸">
+        <span class="camera-stage" id="cameraStage" role="img" aria-label="SX-70 拍立得相机机身">
+<!-- SX-70 instant camera: silver shell, leather panel, eject slot -->
         <svg class="cam-svg" data-cam="sx70" viewBox="0 0 460 300" aria-hidden="true">
           <defs>
             <linearGradient id="sxSilver" x1="0" y1="0" x2="0" y2="1">
@@ -890,86 +1011,268 @@
           <text x="222" y="289" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" letter-spacing="2" fill="#646b76">NIKKOR Z 24-70mm f/2.8</text>
           <g fill="#646b76"><circle cx="62" cy="104" r="3.5"/><circle cx="62" cy="254" r="3.5"/></g>
         </svg>
-      </div>
 
-      <div class="cam-tools" role="group" aria-label="相机小功能">
-        <button class="tool-btn" id="flashBtn" type="button" aria-pressed="true" aria-label="闪光灯模式，点按切换关、开、自动">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg>
-          <span class="tool-label">闪光</span><b id="flashModeLabel">自动</b>
-        </button>
-        <button class="tool-btn" id="timerBtn" type="button" aria-pressed="false" aria-label="定时拍摄，点按切换关、3 秒、10 秒">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/></svg>
-          <span class="tool-label">定时</span><b id="timerLabel">关</b>
-        </button>
-        <button class="tool-btn" id="gridBtn" type="button" aria-pressed="true" aria-label="取景网格线开关">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/></svg>
-          <span class="tool-label">网格</span><b id="gridLabel">开</b>
-        </button>
-        <div class="ev-wrap">
-          <button class="ev-name" id="evResetBtn" type="button" aria-label="曝光补偿，点按归零">曝光</button>
-          <input type="range" id="evSlider" min="-2" max="2" step="0.1" value="0" aria-label="曝光补偿，负二到正二档">
-          <span class="ev-value" id="evValue">0.0 EV</span>
-        </div>
-      </div>
+        <!-- Leica rangefinder: silver top plate, black leather, red dot -->
+        <svg class="cam-svg" data-cam="leica" viewBox="0 0 460 300" aria-hidden="true" hidden>
+          <defs>
+            <linearGradient id="lcSilver" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f8f9fa"/><stop offset=".38" stop-color="#ccd1d9"/>
+              <stop offset=".62" stop-color="#eceef1"/><stop offset="1" stop-color="#969daa"/>
+            </linearGradient>
+            <radialGradient id="lcGlass" cx=".38" cy=".32" r=".85">
+              <stop offset="0" stop-color="#c4dcf2"/><stop offset=".32" stop-color="#3a5a7c"/>
+              <stop offset=".7" stop-color="#12202f"/><stop offset="1" stop-color="#05090e"/>
+            </radialGradient>
+            <pattern id="lcGrain" width="6" height="6" patternUnits="userSpaceOnUse">
+              <circle cx="1.8" cy="1.8" r="1.05" fill="rgba(255,255,255,.08)"/><circle cx="4.8" cy="4.8" r=".95" fill="rgba(0,0,0,.4)"/>
+            </pattern>
+          </defs>
+          <circle cx="92" cy="56" r="23" fill="url(#lcSilver)" stroke="#7d848f"/>
+          <circle cx="92" cy="56" r="23" fill="none" stroke="#565d68" stroke-width="5" stroke-dasharray="3.5 4.5"/>
+          <circle cx="92" cy="56" r="9" fill="#262a31"/>
+          <rect x="202" y="38" width="56" height="17" rx="3" fill="#3a3f47"/>
+          <rect x="208" y="41" width="44" height="4" fill="#d7dbe1"/><rect x="208" y="48" width="44" height="4" fill="#9aa1ac"/>
+          <circle cx="366" cy="52" r="27" fill="url(#lcSilver)" stroke="#7d848f"/>
+          <circle cx="366" cy="52" r="27" fill="none" stroke="#565d68" stroke-width="6" stroke-dasharray="3.5 4.5"/>
+          <circle cx="366" cy="52" r="13" fill="#e9ebef" stroke="#9aa1ac"/>
+          <text x="366" y="57" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" fill="#3c424c">250</text>
+          <ellipse cx="314" cy="46" rx="15" ry="8" fill="url(#lcSilver)" stroke="#7d848f"/>
+          <ellipse cx="314" cy="43" rx="8" ry="4" fill="#262a31"/>
+          <rect x="42" y="66" width="376" height="206" rx="14" fill="#1b1e24" stroke="#878e99" stroke-width="1.5"/>
+          <rect x="42" y="66" width="376" height="48" rx="14" fill="url(#lcSilver)"/>
+          <rect x="42" y="104" width="376" height="10" fill="#7d848f"/>
+          <rect x="42" y="114" width="376" height="158" fill="url(#lcGrain)"/>
+          <text x="64" y="97" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-weight="700" font-size="24" fill="#262a31">Leica</text>
+          <text x="352" y="96" font-family="Marcellus,serif" font-size="15" letter-spacing="2" fill="#646b76">M11</text>
+          <g>
+            <rect x="66" y="130" width="82" height="40" rx="7" fill="#101318" stroke="#454b55"/>
+            <rect x="72" y="136" width="70" height="28" rx="5" fill="url(#lcGlass)"/>
+            <ellipse cx="94" cy="143" rx="16" ry="5" fill="rgba(255,255,255,.5)" transform="rotate(-16 94 143)"/>
+            <rect x="322" y="130" width="66" height="40" rx="7" fill="#101318" stroke="#454b55"/>
+            <rect x="328" y="136" width="54" height="28" rx="5" fill="url(#lcGlass)"/>
+            <ellipse cx="344" cy="143" rx="13" ry="5" fill="rgba(255,255,255,.45)" transform="rotate(-16 344 143)"/>
+            <circle cx="262" cy="150" r="11" fill="#e8e2d2" stroke="#454b55"/>
+            <circle cx="262" cy="150" r="6" fill="#8a7a5c"/>
+          </g>
+          <circle cx="92" cy="212" r="17" fill="#d22630" stroke="rgba(255,255,255,.75)" stroke-width="2.5"/>
+          <ellipse cx="86" cy="205" rx="6" ry="3.5" fill="rgba(255,255,255,.65)" transform="rotate(-24 86 205)"/>
+          <rect x="146" y="196" width="12" height="44" rx="6" fill="url(#lcSilver)" stroke="#7d848f" transform="rotate(20 152 218)"/>
+          <circle cx="268" cy="202" r="62" fill="#14171c"/>
+          <circle cx="268" cy="202" r="62" fill="none" stroke="#d7dbe1" stroke-width="5"/>
+          <circle cx="268" cy="202" r="54" fill="none" stroke="#454b55" stroke-width="7" stroke-dasharray="2.5 6"/>
+          <circle cx="268" cy="202" r="45" fill="#0d1015"/>
+          <circle cx="268" cy="202" r="37" fill="url(#lcGlass)"/>
+          <circle cx="268" cy="202" r="15" fill="#04070b"/>
+          <circle cx="268" cy="202" r="15" fill="none" stroke="rgba(160,195,230,.4)"/>
+          <ellipse cx="252" cy="182" rx="14" ry="7" fill="rgba(255,255,255,.7)" transform="rotate(-24 252 182)"/>
+          <path d="M238 252 q30 13 60 0" fill="none" stroke="#c9ced6" stroke-width="5" stroke-linecap="round"/>
+          <text x="268" y="286" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" letter-spacing="2" fill="#646b76">SUMMILUX 35mm f/1.4</text>
+          <path d="M42 168 l-12 10 v26 l12 8 Z M418 168 l12 10 v26 l-12 8 Z" fill="#3a3f47"/>
+        </svg>
 
-      <div class="paper-wrap" id="paperWrap">
-        <canvas id="stageCanvas" width="1800" height="2200" tabindex="-1" aria-label="取景与照片显影预览，点按画面对焦"></canvas>
-        <div class="focus-box" id="focusBox" hidden aria-hidden="true"></div>
-      </div>
+        <!-- Hasselblad medium format: boxy cube body, waist-level hood, chrome trim -->
+        <svg class="cam-svg" data-cam="hasselblad" viewBox="0 0 460 300" aria-hidden="true" hidden>
+          <defs>
+            <linearGradient id="hbChrome" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f8f9fa"/><stop offset=".4" stop-color="#c9ced6"/>
+              <stop offset=".65" stop-color="#eceef1"/><stop offset="1" stop-color="#969daa"/>
+            </linearGradient>
+            <linearGradient id="hbBody" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#2e323a"/><stop offset="1" stop-color="#16181d"/>
+            </linearGradient>
+            <radialGradient id="hbGlass" cx=".38" cy=".32" r=".85">
+              <stop offset="0" stop-color="#b9d9f2"/><stop offset=".3" stop-color="#3d6184"/>
+              <stop offset=".68" stop-color="#12202f"/><stop offset="1" stop-color="#04070b"/>
+            </radialGradient>
+            <pattern id="hbGrain" width="6" height="6" patternUnits="userSpaceOnUse">
+              <circle cx="1.8" cy="1.8" r="1" fill="rgba(255,255,255,.07)"/><circle cx="4.8" cy="4.8" r=".9" fill="rgba(0,0,0,.45)"/>
+            </pattern>
+          </defs>
+          <path d="M168 78 L188 30 Q190 22 199 22 H261 Q270 22 272 30 L292 78 Z" fill="url(#hbBody)" stroke="#878e99" stroke-width="1.5"/>
+          <rect x="196" y="14" width="68" height="12" rx="4" fill="url(#hbChrome)" stroke="#7d848f"/>
+          <rect x="206" y="38" width="48" height="26" rx="5" fill="#101318"/>
+          <rect x="212" y="43" width="36" height="16" rx="4" fill="url(#hbGlass)"/>
+          <ellipse cx="224" cy="48" rx="10" ry="3.5" fill="rgba(255,255,255,.5)" transform="rotate(-16 224 48)"/>
+          <circle cx="392" cy="128" r="24" fill="url(#hbChrome)" stroke="#7d848f"/>
+          <circle cx="392" cy="128" r="24" fill="none" stroke="#565d68" stroke-width="5" stroke-dasharray="3.5 4.5"/>
+          <circle cx="392" cy="128" r="9" fill="#262a31"/>
+          <rect x="386" y="96" width="12" height="22" rx="6" fill="#262a31" transform="rotate(28 392 107)"/>
+          <rect x="78" y="78" width="304" height="196" rx="12" fill="url(#hbBody)" stroke="#878e99" stroke-width="1.5"/>
+          <rect x="78" y="78" width="304" height="196" rx="12" fill="url(#hbGrain)"/>
+          <rect x="78" y="78" width="304" height="34" rx="12" fill="url(#hbChrome)"/>
+          <rect x="78" y="102" width="304" height="10" fill="#7d848f"/>
+          <text x="230" y="101" text-anchor="middle" font-family="Marcellus,serif" font-size="16" letter-spacing="5" fill="#262a31">HASSELBLAD</text>
+          <rect x="78" y="248" width="304" height="26" rx="12" fill="url(#hbChrome)"/>
+          <text x="104" y="266" font-family="ui-monospace,monospace" font-size="11" letter-spacing="1.5" fill="#3c424c">500C/M</text>
+          <text x="356" y="266" text-anchor="end" font-family="ui-monospace,monospace" font-size="11" letter-spacing="1.5" fill="#3c424c">6×6</text>
+          <circle cx="112" cy="142" r="8" fill="#c93a30" stroke="rgba(255,255,255,.6)" stroke-width="2"/>
+          <rect x="96" y="168" width="32" height="54" rx="7" fill="#101318" stroke="#454b55"/>
+          <circle cx="112" cy="184" r="6" fill="#3d6184"/><circle cx="112" cy="206" r="6" fill="#565d68"/>
+          <circle cx="230" cy="182" r="66" fill="#101318"/>
+          <circle cx="230" cy="182" r="66" fill="none" stroke="#d7dbe1" stroke-width="5"/>
+          <circle cx="230" cy="182" r="57" fill="none" stroke="#454b55" stroke-width="7" stroke-dasharray="2.5 6"/>
+          <circle cx="230" cy="182" r="48" fill="#0d1015"/>
+          <circle cx="230" cy="182" r="40" fill="url(#hbGlass)"/>
+          <circle cx="230" cy="182" r="16" fill="#03060a"/>
+          <circle cx="230" cy="182" r="16" fill="none" stroke="rgba(160,195,230,.45)"/>
+          <ellipse cx="213" cy="161" rx="15" ry="8" fill="rgba(255,255,255,.72)" transform="rotate(-24 213 161)"/>
+          <circle cx="338" cy="142" r="12" fill="#262a31" stroke="#c9ced6" stroke-width="3" stroke-dasharray="3 4"/>
+          <rect x="322" y="196" width="32" height="14" rx="4" fill="#101318" stroke="#454b55"/>
+          <text x="230" y="292" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" letter-spacing="2" fill="#646b76">PLANAR 80mm f/2.8</text>
+        </svg>
 
-
-      <div class="gallery-plate" id="galleryPlate" hidden>
-        <div class="gp-main" id="galleryPlateMain"></div>
-        <div class="gp-meta" id="galleryPlateMeta"></div>
-        <div class="gp-hint">点按照片全屏高清查看，双指或双击可放大细节。</div>
-      </div>
-
-      <div class="cam-prompt" id="camPrompt" hidden>
-        <h2 id="camPromptTitle">开启摄像头取景</h2>
-        <p id="camPromptText">画面会实时出现在相纸取景框里，带上当前模版的色调。摆好姿势，按下红色快门就能拍。</p>
-        <div class="row">
-          <button class="btn primary" id="camPromptBtn" type="button">开启摄像头</button>
-          <button class="btn" id="camPromptImport" type="button">从相册导入</button>
-        </div>
-        <button class="demo-link" id="demoBtn" type="button">先用示例画面试拍</button>
-      </div>
-
-      <p class="stage-status" id="stageStatus" aria-live="polite"></p>
-
-      <div class="shutter-row">
-        <div class="round-wrap">
-          <button class="round-btn" id="importBtn2" type="button" aria-label="从相册导入照片">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg>
-          </button>
-          <span>导入</span>
-        </div>
-        <div class="shutter-wrap">
-          <button class="shutter" id="shutterBtn" type="button" aria-label="按下快门拍照">快门</button>
-          <span id="shutterHint">按下拍照</span>
-        </div>
-        <div class="round-wrap">
-          <button class="round-btn" id="flipBtn" type="button" aria-label="切换前后镜头">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/></svg>
-          </button>
-          <span>翻转镜头</span>
-        </div>
-      </div>
-
-      <div class="result-actions" id="resultActions" hidden>
-        <button class="btn" id="backToLiveBtn" type="button">回到取景</button>
-        <button class="btn primary" id="quickVideoBtn" type="button">保存实况视频</button>
-        <button class="btn" id="quickPngBtn" type="button">保存静态图</button>
-        <button class="btn ghost" id="replayBtn" type="button">重播显影</button>
-      </div>
-    </section>
+        <!-- Half-frame compact: two-tone split body echoing the diptych -->
+        <svg class="cam-svg" data-cam="half" viewBox="0 0 460 300" aria-hidden="true" hidden>
+          <defs>
+            <linearGradient id="hfCream" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fbf7ec"/><stop offset=".5" stop-color="#ece2cc"/>
+              <stop offset="1" stop-color="#cfc0a0"/>
+            </linearGradient>
+            <linearGradient id="hfBlack" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#33383f"/><stop offset="1" stop-color="#171a1f"/>
+            </linearGradient>
+            <radialGradient id="hfGlass" cx=".38" cy=".32" r=".85">
+              <stop offset="0" stop-color="#b3d2ee"/><stop offset=".32" stop-color="#3a5a7c"/>
+              <stop offset=".7" stop-color="#12202f"/><stop offset="1" stop-color="#05090e"/>
+            </radialGradient>
+          </defs>
+          <circle cx="104" cy="62" r="22" fill="url(#hfBlack)" stroke="#7d848f"/>
+          <circle cx="104" cy="62" r="22" fill="none" stroke="#9aa1ac" stroke-width="5" stroke-dasharray="3.5 4.5"/>
+          <circle cx="104" cy="62" r="8" fill="#e9ebef"/>
+          <rect x="206" y="48" width="48" height="16" rx="3" fill="#3a3f47"/>
+          <rect x="212" y="51" width="36" height="4" fill="#d7dbe1"/><rect x="212" y="58" width="36" height="4" fill="#9aa1ac"/>
+          <ellipse cx="366" cy="58" rx="22" ry="10" fill="#d96c2c"/>
+          <ellipse cx="366" cy="54" rx="22" ry="9" fill="#e8873d"/>
+          <path d="M58 78 H230 V272 H86 Q58 272 58 244 Z" fill="url(#hfCream)" stroke="#a89a7c" stroke-width="1.5"/>
+          <path d="M230 78 H402 V244 Q402 272 374 272 H230 Z" fill="url(#hfBlack)" stroke="#565d68" stroke-width="1.5"/>
+          <rect x="227" y="78" width="6" height="194" fill="#d96c2c"/>
+          <text x="144" y="112" text-anchor="middle" font-family="Marcellus,serif" font-size="19" letter-spacing="5" fill="#4a3a28">HALF</text>
+          <text x="316" y="112" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" letter-spacing="2" fill="#c9ced6">72 EXP</text>
+          <g>
+            <rect x="84" y="128" width="62" height="36" rx="8" fill="#262a31"/>
+            <rect x="90" y="134" width="50" height="24" rx="5" fill="url(#hfGlass)"/>
+            <ellipse cx="106" cy="141" rx="13" ry="4.5" fill="rgba(255,255,255,.5)" transform="rotate(-16 106 141)"/>
+            <rect x="314" y="126" width="62" height="40" rx="8" fill="#f6efdb" stroke="#565d68"/>
+            <path d="M322 136 h46 M322 145 h46 M322 154 h46" stroke="rgba(150,125,75,.55)" stroke-width="2.5"/>
+            <circle cx="292" cy="146" r="7" fill="#c93a30"/>
+          </g>
+          <circle cx="230" cy="196" r="56" fill="#14171c"/>
+          <circle cx="230" cy="196" r="56" fill="none" stroke="#e9ebef" stroke-width="5"/>
+          <circle cx="230" cy="196" r="47" fill="none" stroke="#565d68" stroke-width="6" stroke-dasharray="3 5"/>
+          <circle cx="230" cy="196" r="38" fill="url(#hfGlass)"/>
+          <circle cx="230" cy="196" r="15" fill="#04070b"/>
+          <ellipse cx="215" cy="178" rx="14" ry="7" fill="rgba(255,255,255,.7)" transform="rotate(-24 215 178)"/>
+          <text x="110" y="240" font-family="ui-monospace,monospace" font-size="11" letter-spacing="1.5" fill="#7a6a4d">28mm</text>
+          <text x="316" y="240" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" letter-spacing="1.5" fill="#9aa1ac">f/2.8</text>
+          <path d="M84 252 h52 M324 252 h52" stroke="rgba(150,125,75,.5)" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        </span>
+        <em id="camSwitchName">SX-70</em>
+      </button>
+    </div>
   </div>
+</div>
 
-  <!-- ======= controls ======= -->
-  <div class="ctrl-col">
+<!-- ======= replace sheet: cameras / films / papers ======= -->
+<div class="sheet-backdrop" id="replaceBackdrop" hidden>
+  <div class="sheet" id="replaceSheet" role="dialog" aria-modal="true" aria-labelledby="replaceTitle">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="replaceTitle">更换相机</h2>
+      <button class="sheet-close-x" id="replaceCloseX" type="button" aria-label="关闭更换面板">×</button>
+    </div>
+    <div class="tpl-chips" id="tplChips" role="group" aria-label="选择相机"></div>
+    <p class="tpl-desc" id="tplDesc"></p>
+<div class="film-lib" id="filmLib">
+      <div class="film-lib-head">
+        <div>
+          <h2>胶片库</h2>
+          <p id="filmCurrent">未装胶片 · 用相机本色拍摄</p>
+        </div>
+        <button class="film-toggle" id="filmToggle" type="button" aria-expanded="true" aria-controls="filmPanel">选胶片 · 25 种</button>
+      </div>
+      <div id="filmPanel">
+        <div class="film-groups" id="filmGroups" role="group" aria-label="按胶片类型分组"></div>
+        <div class="film-grid" id="filmGrid" role="group" aria-label="选择胶片"></div>
+        <p class="film-detail" id="filmDetail">选一卷胶片装进相机：取景预览和成片都会带上它的色彩性格，黑白胶片拍出来就是黑白，CineStill 800T 夜里高光会泛红晕。</p>
+        <div class="film-options">
+          <button class="btn" id="filmNoneBtn" type="button" aria-pressed="true">不用胶片</button>
+          <button class="btn" id="filmEdgeBtn" type="button" aria-pressed="true">片边齿孔：开</button>
+        </div>
+      </div>
+      <p class="film-credit">胶片清单来自开源项目 <a href="https://github.com/JamesQiu2005/SpektraLab" target="_blank" rel="noopener">SpektraLab</a>（基于 <a href="https://github.com/andreavolpato/spektrafilm" target="_blank" rel="noopener">spektrafilm</a>，胶片/相纸数据 CC BY-SA 4.0，引擎 GPL-3.0）。网页版为每种胶片的风格近似模拟，非其光谱引擎。</p>
+    </div>
+
+    
+<div class="film-lib" id="paperLib">
+      <div class="film-lib-head">
+        <div>
+          <h2>相纸库</h2>
+          <p id="paperCurrent">未选相纸 · 标准呈现</p>
+        </div>
+        <button class="film-toggle" id="paperToggle" type="button" aria-expanded="true" aria-controls="paperPanel">选相纸 · 9 种</button>
+      </div>
+      <div id="paperPanel">
+        <div class="film-grid" id="paperGrid" role="group" aria-label="选择相纸"></div>
+        <p class="film-detail" id="paperDetail">选一种相纸和胶片叠加：同一卷胶片印在不同相纸上，对比、饱和、色偏和光泽都不一样。黑白相纸印彩色胶片也是黑白；黑白胶片配彩色相纸仍保留黑白，只借相纸的影调和纸基色调。</p>
+        <div class="film-options">
+          <button class="btn" id="paperNoneBtn" type="button" aria-pressed="true">不用相纸 / 标准</button>
+        </div>
+      </div>
+      <p class="film-credit">相纸清单同样来自开源项目 <a href="https://github.com/JamesQiu2005/SpektraLab" target="_blank" rel="noopener">SpektraLab</a>（胶片/相纸数据 CC BY-SA 4.0）。网页版为每种相纸性格的近似模拟，与胶片叠加生效，取景、成片、保存和照片墙同步。</p>
+    </div>
+
+    
+    <button class="sheet-close-round" id="replaceCloseBtn" type="button" aria-label="收起，回到取景">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ======= photo wall sheet ======= -->
+<div class="sheet-backdrop" id="wallBackdrop" hidden>
+  <div class="sheet" id="wallSheet" role="dialog" aria-modal="true" aria-labelledby="wallTitle">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <span></span>
+      <button class="sheet-close-x" id="wallCloseBtn" type="button" aria-label="关闭照片墙">×</button>
+    </div>
+<section class="section" aria-labelledby="wallTitle" id="wallSection">
+      <h2 id="wallTitle">照片墙</h2>
+      <p class="sub">拍好的作品贴在这里，并<b>长期保存在这台设备的浏览器里</b>，刷新或关掉页面再打开都还在。点任意一张回看显影；点「多选」可以一次批量保存到相册，点「批量导入」能一次选多张照片套当前相机和胶片。</p>
+      <div class="wall-tools" id="wallToolsNormal">
+        <button class="btn" id="wallSelectBtn" type="button">多选批量保存</button>
+        <button class="btn" id="wallBatchImportBtn" type="button">批量导入照片</button>
+        <button class="btn ghost danger" id="wallClearBtn" type="button">清空全部</button>
+      </div>
+      <div class="wall-tools" id="wallToolsSelect" hidden>
+        <button class="btn primary" id="wallBatchSaveBtn" type="button">批量保存到相册</button>
+        <button class="btn" id="wallSelectAllBtn" type="button">全选</button>
+        <button class="btn ghost danger" id="wallDeleteSelBtn" type="button">删除选中</button>
+        <button class="btn ghost" id="wallCancelSelBtn" type="button">取消多选</button>
+      </div>
+      <div class="progress-line" id="wallProgress"><i></i></div>
+      <div class="wall" id="wall"></div>
+      <div class="wall-empty" id="wallEmpty">墙上还空着。<br>回到取景按下快门，第一张作品就贴上来了，之后刷新页面也不会丢。</div>
+      <p class="wall-status" id="wallStatus" aria-live="polite"></p>
+      <p class="wall-note">长期保存存在本机浏览器里：换手机、换浏览器或清理浏览器数据后照片墙会不见，最喜欢的作品建议再保存一份到相册。</p>
+    </section>
+
+  </div>
+</div>
+
+<!-- ======= more sheet: camera / caption / export ======= -->
+<div class="sheet-backdrop" id="moreBackdrop" hidden>
+  <div class="sheet" id="moreSheet" role="dialog" aria-modal="true" aria-labelledby="moreTitle">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="moreTitle">更多</h2>
+      <button class="sheet-close-x" id="moreCloseBtn" type="button" aria-label="关闭更多设置">×</button>
+    </div>
 
     <section class="section" aria-labelledby="shootTitle">
       <h2 id="shootTitle">摄像头取景</h2>
-      <p class="sub" id="camStatusText">进入页面会自动开启摄像头，取景画面实时显示在相纸框里。按红色快门直接拍摄，不用先选照片。从相册导入时一次选多张，会套当前相机和胶片批量生成到照片墙。</p>
+      <p class="sub" id="camStatusText">进入页面会自动开启摄像头，取景画面实时显示在取景框里。按快门直接拍摄，不用先选照片。从相册导入时一次选多张，会套当前相机和胶片批量生成到照片墙。</p>
       <div class="btn-row">
         <button class="btn primary wide" id="cameraBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="14" r="3.5"/></svg>
@@ -982,10 +1285,14 @@
         <button class="btn ghost" id="flipBtnShoot" type="button">切换前后镜头</button>
         <button class="btn ghost" id="soundBtn" type="button" aria-pressed="true">声音：开</button>
       </div>
+      <div class="ev-wrap">
+        <button class="ev-name" id="evResetBtn" type="button" aria-label="曝光补偿，点按归零">曝光补偿</button>
+        <input type="range" id="evSlider" min="-2" max="2" step="0.1" value="0" aria-label="曝光补偿，负二到正二档">
+        <span class="ev-value" id="evValue">0.0 EV</span>
+      </div>
       <input class="sr-only" type="file" id="fileInput" accept="image/*" multiple aria-label="选择要导入的照片，可多选批量导入">
     </section>
-
-    <section class="section" id="captionSection" aria-labelledby="captionTitle">
+<section class="section" id="captionSection" aria-labelledby="captionTitle">
       <h2 id="captionTitle">照片留言</h2>
       <p class="sub">在照片下方的边框留白处写一行字，再盖上日期戳。改完立刻出现在照片上，保存时也会带上。</p>
       <div class="caption-grid">
@@ -1003,9 +1310,10 @@
       </div>
     </section>
 
-    <section class="section" aria-labelledby="exportTitle">
+    
+<section class="section" aria-labelledby="exportTitle">
       <h2 id="exportTitle">保存到相册</h2>
-      <p class="sub">拍完显影后，高清静态图和实况视频会在后台提前准备好，点保存就能直接弹出系统面板存进相册。静态图是长边 2048px 以上的高质量 JPG（尼康无边框全画面，其他相机带相框）；实况视频为 1080 宽高码率，录的是成像、显影全过程，带每台相机自己的快门声。</p>
+      <p class="sub">拍完显影后，高清静态图和实况视频会在后台提前准备好，点保存就能直接弹出系统面板存进相册。静态图是长边 2048px 以上的高质量 JPG（索尼微单、尼康、135 胶片、徕卡、哈苏、半格、CCD 无边框全画面，SX-70、富士、一次性带相框）；实况视频为 1080 宽高码率，录的是成像、显影全过程，带每台相机自己的快门声。</p>
       <div class="btn-row">
         <button class="btn primary wide" id="exportVideoBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
@@ -1023,27 +1331,7 @@
       </div>
     </section>
 
-    <section class="section" aria-labelledby="wallTitle" id="wallSection">
-      <h2 id="wallTitle">照片墙</h2>
-      <p class="sub">拍好的作品贴在这里，并<b>长期保存在这台设备的浏览器里</b>，刷新或关掉页面再打开都还在。点任意一张回看显影；点「多选」可以一次批量保存到相册，点「批量导入」能一次选多张照片套当前相机和胶片。</p>
-      <div class="wall-tools" id="wallToolsNormal">
-        <button class="btn" id="wallSelectBtn" type="button">多选批量保存</button>
-        <button class="btn" id="wallBatchImportBtn" type="button">批量导入照片</button>
-        <button class="btn ghost danger" id="wallClearBtn" type="button">清空全部</button>
-      </div>
-      <div class="wall-tools" id="wallToolsSelect" hidden>
-        <button class="btn primary" id="wallBatchSaveBtn" type="button">批量保存到相册</button>
-        <button class="btn" id="wallSelectAllBtn" type="button">全选</button>
-        <button class="btn ghost danger" id="wallDeleteSelBtn" type="button">删除选中</button>
-        <button class="btn ghost" id="wallCancelSelBtn" type="button">取消多选</button>
-      </div>
-      <div class="progress-line" id="wallProgress"><i></i></div>
-      <div class="wall" id="wall"></div>
-      <div class="wall-empty" id="wallEmpty">墙上还空着。<br>按下红色快门，第一张作品就贴上来了，之后刷新页面也不会丢。</div>
-      <p class="wall-status" id="wallStatus" aria-live="polite"></p>
-      <p class="wall-note">长期保存存在本机浏览器里：换手机、换浏览器或清理浏览器数据后照片墙会不见，最喜欢的作品建议再保存一份到相册。</p>
-    </section>
-
+    
   </div>
 </div>
 
@@ -1098,6 +1386,7 @@
   <div class="viewer-bar">
     <div class="viewer-title" id="viewerTitle">高清照片</div>
     <div class="viewer-actions">
+      <button class="viewer-btn" id="viewerSaveBtn" type="button">保存</button>
       <button class="viewer-btn" id="viewerResetBtn" type="button">还原</button>
       <button class="viewer-btn" id="viewerCloseBtn" type="button">关闭</button>
     </div>
@@ -1107,7 +1396,7 @@
   </div>
   <div class="viewer-foot">
     <div class="viewer-meta" id="viewerMeta"></div>
-    <div class="viewer-hint">双指缩放 · 双击放大 · 放大后拖动查看细节</div>
+    <div class="viewer-hint">双指缩放 · 双击放大 · 点右上角「保存」存进相册</div>
   </div>
 </div>
 
@@ -1130,14 +1419,14 @@ var TEMPLATES={
     grade:{exp:1.04,gainR:1.06,gainG:1.0,gainB:0.92,sat:0.92,contrast:0.88,lift:0.10,drop:0.06,
       shadowTint:[-0.02,0.02,0.035],highTint:[0.045,0.02,-0.025],grain:0.035,blur:1.1,vignette:0.30}},
   sony:{id:"sony",name:"索尼微单",short:"索尼微单",brand:"SONY α",tag:"青橙锐利",
-    desc:"3:2 画幅，锐利清晰、肤色偏暖，暗部偏青、高光偏橙，高动态范围的索尼直出感。",
-    W:1150,H:900,accent:"#e86a17",darkFrame:true,captionColor:"#e8eaee",dateColor:"#9aa1ac",
+    desc:"3:2 全画面无边框，锐利清晰、肤色偏暖，暗部偏青、高光偏橙，高动态范围的索尼直出感，只保留拍照质感。",
+    W:1200,H:800,accent:"#e86a17",frameless:true,
     devDur:1400,devBlur:3,devWhite:0.25,
     grade:{exp:1.02,gainR:1.03,gainG:1.0,gainB:0.99,sat:1.13,contrast:1.15,lift:0.012,hdr:0.4,
       shadowTint:[-0.05,0.012,0.055],highTint:[0.055,0.018,-0.04],skinWarm:1,sharpen:0.65,grain:0.012,vignette:0.20}},
   nikon:{id:"nikon",name:"尼康相机",short:"尼康相机",brand:"NIKON",tag:"干净直出 · 可选胶片",
-    desc:"3:2 全画面，没有相纸边框、胶片齿孔、日期戳和手写字。默认干净直出：色彩真实还原、锐利清晰、对比适中；也可以打开下面的胶片库选一卷，只套胶片色彩性格，画面仍是全画面无边框。",
-    W:1200,H:800,accent:"#d22630",frameless:true,
+    desc:"3:2 全画面，没有相纸边框、胶片齿孔、日期戳和手写字。默认干净直出：色彩真实还原、锐利清晰、对比适中；也可以打开胶片库选一卷，只套胶片色彩性格，画面仍是全画面无边框。",
+    W:1200,H:800,accent:"#d22630",frameless:true,clean:true,
     devDur:900,devBlur:2,devWhite:0.10,
     grade:{exp:1.0,gainR:1.0,gainG:1.0,gainB:1.0,sat:1.05,contrast:1.06,lift:0.008,drop:0.008,hdr:0.18,
       shadowTint:[-0.008,0,0.010],highTint:[0.008,0,-0.005],sharpen:0.5,grain:0.006,vignette:0.10}},
@@ -1149,13 +1438,13 @@ var TEMPLATES={
       greenBoost:0.16,shadowTint:[-0.02,0.035,0.02],highTint:[0.012,0.022,-0.012],
       sharpen:0.28,grain:0.03,vignette:0.24}},
   film:{id:"film",name:"135 胶片",short:"135 胶片",brand:"135 FILM",tag:"复古颗粒",
-    desc:"横版画幅，橙色负片翻成正片：暖黄、强颗粒、暗角，胶片边框带齿孔。",
-    W:1150,H:940,accent:"#565d68",film:true,devDur:3600,devBlur:0,devWhite:0,
+    desc:"3:2 全画面无边框，橙色负片翻成正片：暖黄、强颗粒、暗角，没有齿孔片边，只保留胶片色彩和颗粒。",
+    W:1200,H:800,accent:"#565d68",frameless:true,devDur:3600,devBlur:0,devWhite:0,
     grade:{exp:1.0,gainR:1.09,gainG:1.0,gainB:0.88,sat:1.06,contrast:1.07,lift:0.08,drop:0.04,
       shadowTint:[0.015,0.035,-0.01],highTint:[0.055,0.02,-0.035],grain:0.075,halation:0.6,leak:0.22,blur:0.5,vignette:0.44}},
   ccd:{id:"ccd",name:"CCD 卡片机",short:"CCD",brand:"CCD",tag:"闪光直打",
-    desc:"4:3 画幅，闪光灯直打的硬光、过曝高光、低像素噪点，右下角盖橙色日期戳。",
-    W:1050,H:840,accent:"#7d9dbd",devDur:1800,devBlur:4,devWhite:0.85,
+    desc:"4:3 全画面无边框，闪光灯直打的硬光、过曝高光、低像素噪点，没有相框和日期戳，只保留千禧年闪光感。",
+    W:1200,H:900,accent:"#7d9dbd",frameless:true,devDur:1800,devBlur:4,devWhite:0.85,
     grade:{exp:1.14,gainR:0.99,gainG:1.02,gainB:1.07,sat:1.34,contrast:1.17,lift:0.02,
       shadowTint:[-0.01,0.01,0.03],highTint:[0.02,0.01,-0.01],flash:0.6,grain:0.032,chroma:0.055,
       quantize:72,pixelate:true,vignette:0.52}},
@@ -1163,9 +1452,33 @@ var TEMPLATES={
     desc:"塑料镜头边缘发糊，强颗粒、橙色漏光、日期戳，满满千禧年复古感。",
     W:1100,H:900,accent:"#d96c2c",captionColor:"#5a3a22",devDur:3000,devBlur:12,devWhite:0.7,
     grade:{exp:1.06,gainR:1.09,gainG:1.01,gainB:0.89,sat:1.14,contrast:1.11,lift:0.06,drop:0.03,
-      shadowTint:[-0.01,0.04,0],highTint:[0.05,0.02,-0.03],grain:0.095,leak:0.9,blur:1.5,softScale:0.85,vignette:0.56}}
+      shadowTint:[-0.01,0.04,0],highTint:[0.05,0.02,-0.03],grain:0.095,leak:0.9,blur:1.5,softScale:0.85,vignette:0.56}},
+  leica:{id:"leica",name:"徕卡旁轴",short:"徕卡",brand:"LEICA",tag:"德味高对比",
+    desc:"3:2 全画面无边框，旁轴街头感：高对比、暗部扎实沉下去、色彩浓郁，红色尤其正，锐利带一点胶片颗粒。可以选胶片，只套色彩，德味反差仍在。",
+    W:1200,H:800,accent:"#d22630",frameless:true,
+    devDur:1700,devBlur:3,devWhite:0.18,
+    grade:{exp:1.01,gainR:1.045,gainG:1.0,gainB:0.955,sat:1.22,contrast:1.24,lift:0.006,drop:0.055,
+      redBoost:0.16,shadowTint:[-0.028,0.004,0.032],highTint:[0.035,0.012,-0.025],
+      sharpen:0.55,grain:0.032,vignette:0.36,
+      bodySatMul:1.08,bodyContrastAdd:0.07,bodyDropAdd:0.03,bodySharpenAdd:0.18}},
+  hasselblad:{id:"hasselblad",name:"哈苏中画幅",short:"哈苏",brand:"HASSELBLAD",tag:"方画幅 · 立体扎实",
+    desc:"1:1 方画幅全画面无边框，中画幅的扎实立体感：色彩厚、影调过渡细腻、高光暗部都留得住，颗粒极细。取景框切过来就是方框构图，也可以选胶片只套色彩。",
+    W:1100,H:1100,accent:"#c9ced6",frameless:true,
+    devDur:2000,devBlur:4,devWhite:0.22,
+    grade:{exp:1.025,gainR:1.02,gainG:1.005,gainB:0.99,sat:1.14,contrast:1.09,lift:0.018,drop:0.02,hdr:0.5,
+      skinWarm:0.5,shadowTint:[-0.02,0.008,0.028],highTint:[0.028,0.012,-0.018],
+      sharpen:0.5,grain:0.011,vignette:0.18,
+      bodySatMul:1.04,bodyContrastAdd:0.02,bodyHdrAdd:0.25,bodySharpenAdd:0.12}},
+  half:{id:"half",name:"半格相机",short:"半格",brand:"HALF FRAME",tag:"左右双格拼图",
+    desc:"拍一张生成左右两格拼图：同一画面左右两格连拍感，中间一道细分隔线，暖黄胶片颗粒、边缘暗角。可以选胶片，两格一起换色彩。",
+    W:1200,H:800,accent:"#d96c2c",frameless:true,diptych:true,
+    devDur:2800,devBlur:6,devWhite:0.45,
+    grade:{exp:1.045,gainR:1.085,gainG:1.005,gainB:0.905,sat:1.12,contrast:1.10,lift:0.055,drop:0.03,
+      yellowBoost:0.10,shadowTint:[0.0,0.03,0.0],highTint:[0.05,0.02,-0.03],
+      grain:0.082,blur:0.6,vignette:0.42,
+      bodyContrastAdd:0.03,bodyDropAdd:0.015}}
 };
-var ORDER=["sx70","sony","nikon","fuji","film","ccd","disposable"];
+var ORDER=["sx70","sony","nikon","fuji","film","leica","hasselblad","half","ccd","disposable"];
 /* ================= film library (25 stocks) =================
    Stock list from the open-source SpektraLab project
    (github.com/JamesQiu2005/SpektraLab, based on andreavolpato/spektrafilm;
@@ -1322,6 +1635,13 @@ function effectiveGrade(t,film,paper){
     out.vignette=Math.max(fg.vignette||0,(base.vignette||0)*0.7);
     out.grain=(fg.grain||0)+(base.grain||0)*0.25;
     if(base.sharpen&&!out.sharpen)out.sharpen=base.sharpen*0.7;
+    /* bodies with a strong house look (Leica contrast, Hasselblad tone,
+       half-frame bite) keep a share of it under any film stock */
+    if(base.bodySatMul)out.sat=(out.sat==null?1:out.sat)*base.bodySatMul;
+    if(base.bodyContrastAdd)out.contrast=(out.contrast||1)+base.bodyContrastAdd;
+    if(base.bodyDropAdd)out.drop=(out.drop||0)+base.bodyDropAdd;
+    if(base.bodyHdrAdd)out.hdr=(out.hdr||0)+base.bodyHdrAdd;
+    if(base.bodySharpenAdd)out.sharpen=(out.sharpen||0)+base.bodySharpenAdd;
   }
   if(paper){
     var pg=paper.grade||{};
@@ -1377,10 +1697,14 @@ var state={
   currentShotId:null,
   exporting:false
 };
-/* Nikon keeps its own film choice, defaulting to clean straight-out
-   (nikonFilm:null), independent of the film loaded in the other cameras.
-   Selecting a film for Nikon only changes colour: drawScene still forces
-   no sprocket edge, no date stamp and no caption for frameless bodies. */
+/* Frameless bodies (Sony, Nikon, 135 film, CCD) shoot full-bleed: no
+   paper border, sprocket edge, date stamp or caption, in the viewfinder,
+   the developed photo, exports and wall thumbnails alike — only each
+   camera's own texture stays. Nikon additionally is the clean body
+   (clean:true): it keeps its own film choice, defaulting to clean
+   straight-out (nikonFilm:null), and paper only applies once a film is
+   loaded. The other frameless bodies keep their native look and paper
+   works with or without a film. */
 function activeFilmId(tplId){return (tplId||state.tpl)==="nikon"?state.nikonFilm:state.film}
 function activeFilm(tplId){return FILM_MAP[activeFilmId(tplId)]||null}
 function setActiveFilm(id){if(state.tpl==="nikon")state.nikonFilm=id;else state.film=id}
@@ -1473,11 +1797,10 @@ function makeDemoScene(){
 
 /* ================= layout per template ================= */
 function layout(t){
+  /* frameless: the photo itself fills the whole canvas, edge to edge */
+  if(t.frameless) return {paper:{x:0,y:0,w:t.W,h:t.H},photo:{x:0,y:0,w:t.W,h:t.H},slotY:0,radius:0,paperColor:"transparent",captionY:0,dateY:0};
   if(t.id==="sx70") return {paper:{x:95,y:80,w:710,h:940},photo:{x:150,y:135,w:600,h:600},slotY:62,radius:14,paperColor:"#f6f1e6",captionY:878,dateY:994};
-  if(t.id==="nikon") return {paper:{x:0,y:0,w:1200,h:800},photo:{x:0,y:0,w:1200,h:800},slotY:0,radius:0,paperColor:"transparent",captionY:0,dateY:0};
-  if(t.id==="sony") return {paper:{x:40,y:45,w:1070,h:805},photo:{x:75,y:100,w:1000,h:667},slotY:0,radius:12,paperColor:"#14161a",captionY:812,dateY:838};
   if(t.id==="fuji") return {paper:{x:45,y:45,w:1010,h:830},photo:{x:85,y:105,w:930,h:620},slotY:0,radius:10,paperColor:"#f7f4ec",captionY:802,dateY:849};
-  if(t.id==="film") return {paper:{x:35,y:60,w:1080,h:820},photo:{x:105,y:150,w:940,h:540},slotY:0,radius:8,paperColor:"#171310",captionY:748,dateY:756};
   if(t.id==="disposable") return {paper:{x:45,y:50,w:1010,h:800},photo:{x:85,y:105,w:930,h:620},slotY:0,radius:10,paperColor:"#f3ead8",captionY:788,dateY:824};
   return {paper:{x:55,y:60,w:940,h:720},photo:{x:95,y:100,w:860,h:600},slotY:0,radius:12,paperColor:"#f2efe9",captionY:738,dateY:754};
 }
@@ -1487,11 +1810,13 @@ function roundRect(g,x,y,w,h,r){
   g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r);
   g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath();
 }
-function drawCover(g,src,dx,dy,dw,dh,flip){
+function drawCover(g,src,dx,dy,dw,dh,flip,focusX,focusY){
   var sw=src.videoWidth||src.width, sh=src.videoHeight||src.height;
   if(!sw||!sh)return;
   var scale=Math.max(dw/sw,dh/sh), w=sw*scale, h=sh*scale;
-  var x=dx+(dw-w)/2, y=dy+(dh-h)/2;
+  /* focus 0..1 slides the crop window (half-frame's two cells look at
+     slightly different parts of the same scene, like two quick shots) */
+  var x=dx+(dw-w)*(focusX==null?0.5:focusX), y=dy+(dh-h)*(focusY==null?0.5:focusY);
   g.save();
   g.beginPath(); g.rect(dx,dy,dw,dh); g.clip();
   g.imageSmoothingEnabled=true;
@@ -1574,13 +1899,25 @@ function gradePhoto(t,src,ph,opts){
   out.width=w; out.height=h;
   var g=out.getContext("2d");
   var blurPx=(gr.blur||0)*scale;
-  if(blurPx>0.2){
+  var pad=blurPx>0.2?Math.ceil(blurPx*3):0;
+  if(pad){
     try{g.filter="blur("+blurPx.toFixed(2)+"px)"}catch(e){}
-    var pad=Math.ceil(blurPx*3);
-    drawCover(g,src,-pad,-pad,w+pad*2,h+pad*2,opts.flip);
-    try{g.filter="none"}catch(e){}
+  }
+  if(t.diptych){
+    /* half-frame: two cells from one scene, crop windows offset left and
+       right so the pair reads as two consecutive frames */
+    var hw=w/2;
+    [[0,0.30],[hw,0.70]].forEach(function(cell){
+      g.save();
+      g.beginPath(); g.rect(cell[0],0,hw,h); g.clip();
+      drawCover(g,src,cell[0]-pad,-pad,hw+pad*2,h+pad*2,opts.flip,cell[1],0.5);
+      g.restore();
+    });
   }else{
-    drawCover(g,src,0,0,w,h,opts.flip);
+    drawCover(g,src,-pad,-pad,w+pad*2,h+pad*2,opts.flip);
+  }
+  if(pad){
+    try{g.filter="none"}catch(e){}
   }
   var img;
   try{img=g.getImageData(0,0,w,h)}catch(e){return out}
@@ -1633,6 +1970,11 @@ function gradePhoto(t,src,ph,opts){
         if(bwMix){r+=la*0.34; gg+=la*0.34; b+=la*0.34}
         else{r+=la*0.52; gg+=la*0.20; b+=la*0.04}
       }
+      if(t.diptych&&x>=w/2){
+        /* second half-frame shot: a touch warmer and brighter, like the
+           light shifted between the two clicks */
+        r=r*1.035+0.008; gg=gg*1.015+0.004; b=b*0.985;
+      }
       if(grainAmt){
         var n=(noiseTile[(((x>>gShift)+gox)&255)|((((y>>gShift)+goy)&255)<<8)]-0.5)*grainAmt*(1.3-Math.abs(l-0.5));
         r+=n; gg+=n; b+=n;
@@ -1680,43 +2022,47 @@ function drawScene(g,t,src,progress,opts){
   var frameless=!!t.frameless;
   var film=("filmId" in opts)?(FILM_MAP[opts.filmId]||null):activeFilm(t.id);
   var paper=("paperId" in opts)?(PAPER_MAP[opts.paperId]||null):activePaper(t.id);
-  if(frameless&&!film)paper=null; /* Nikon clean straight-out: no paper */
+  if(t.clean&&!film)paper=null; /* Nikon clean straight-out: no paper */
   var eg=effectiveGrade(t,film,paper);
   var filmEdge=!frameless&&(("filmEdge" in opts)?opts.filmEdge:state.filmEdge);
   var W=t.W,H=t.H,L=layout(t),p=clamp(progress,0,1);
   var eject=easeOut(clamp(p/0.35,0,1));
   var dev=easeInOut(clamp((p-0.22)/0.78,0,1));
-  if(frameless)dev=easeOut(clamp(p/0.65,0,1));
+  if(frameless&&t.id!=="film")dev=easeOut(clamp(p/0.65,0,1)); /* 135 keeps its negative-to-positive develop */
   if(opts.live){eject=1;dev=1}
 
   var bg=g.createRadialGradient(W/2,H*0.28,60,W/2,H*0.58,W*0.9);
-  bg.addColorStop(0,"#f4f5f7"); bg.addColorStop(.58,"#e4e6ea"); bg.addColorStop(1,"#d3d7de");
+  if(opts.stageDark){ /* on-screen viewfinder: polaroid on a dark table */
+    bg.addColorStop(0,"#2e2f34"); bg.addColorStop(.58,"#17181b"); bg.addColorStop(1,"#0b0b0d");
+  }else{
+    bg.addColorStop(0,"#f4f5f7"); bg.addColorStop(.58,"#e4e6ea"); bg.addColorStop(1,"#d3d7de");
+  }
   g.fillStyle=bg; g.fillRect(0,0,W,H);
 
   g.save();
   if(t.id==="sx70"){
     g.translate(0,-(1-eject)*L.paper.h*0.62);
     g.beginPath(); g.rect(0,L.slotY,W,H-L.slotY+L.paper.h); g.clip();
-  }else if(t.id==="film"){
-    g.translate(-(1-eject)*W*0.55,0);
   }else if(!frameless){
     var s=0.94+0.06*eject;
     g.translate(W/2,H/2); g.scale(s,s); g.translate(-W/2,-H/2);
   }
 
-  g.save();
-  g.shadowColor="rgba(55,62,76,.38)"; g.shadowBlur=44; g.shadowOffsetY=26;
-  g.fillStyle=(paper&&!frameless&&!t.darkFrame&&t.id!=="film")?paper.base:L.paperColor;
-  roundRect(g,L.paper.x,L.paper.y,L.paper.w,L.paper.h,L.radius); g.fill();
-  g.restore();
-  if(!frameless&&!t.darkFrame){
+  if(!frameless){
+    g.save();
+    g.shadowColor="rgba(55,62,76,.38)"; g.shadowBlur=44; g.shadowOffsetY=26;
+    g.fillStyle=paper?paper.base:L.paperColor;
+    roundRect(g,L.paper.x,L.paper.y,L.paper.w,L.paper.h,L.radius); g.fill();
+    g.restore();
+  }
+  if(!frameless){
     var pg=g.createLinearGradient(L.paper.x,L.paper.y,L.paper.x,L.paper.y+L.paper.h);
     pg.addColorStop(0,"rgba(255,255,255,.5)"); pg.addColorStop(.25,"rgba(255,255,255,0)");
     pg.addColorStop(1,"rgba(120,95,60,.14)");
     g.fillStyle=pg; roundRect(g,L.paper.x,L.paper.y,L.paper.w,L.paper.h,L.radius); g.fill();
   }
 
-  if(t.id==="film"){
+  if(t.id==="film"&&!frameless){ /* sprocket edge: gone on the frameless 135 */
     g.fillStyle="#e9e1cf";
     for(var hx=L.paper.x+34;hx<L.paper.x+L.paper.w-30;hx+=64){
       roundRect(g,hx,L.paper.y+26,36,44,7); g.fill();
@@ -1732,7 +2078,7 @@ function drawScene(g,t,src,progress,opts){
   /* frame identity printed on the border */
   g.save();
   g.textBaseline="middle";
-  if(t.id==="sony"){
+  if(t.id==="sony"&&!frameless){
     g.fillStyle="#e86a17"; g.beginPath(); g.arc(L.paper.x+42,73,7,0,Math.PI*2); g.fill();
     g.fillStyle="#c8ccd4"; g.font="600 24px ui-monospace,Menlo,monospace"; g.textAlign="left";
     g.fillText("1/250   F2.8   ISO 100",L.paper.x+64,74);
@@ -1746,7 +2092,7 @@ function drawScene(g,t,src,progress,opts){
     g.fillStyle="#e8873d"; g.fillRect(L.paper.x+28,66,L.paper.w-56,9);
     g.fillStyle="#c93a30"; g.fillRect(L.paper.x+28,78,L.paper.w-56,6);
     g.fillStyle="#d3ac3f"; g.fillRect(L.paper.x+28,87,L.paper.w-56,5);
-  }else if(t.id==="ccd"){
+  }else if(t.id==="ccd"&&!frameless){
     g.fillStyle="#7d848f"; g.font="600 21px ui-monospace,Menlo,monospace"; g.textAlign="left";
     g.fillText("CCD · FLASH ON",L.photo.x,81);
     g.textAlign="right"; g.fillText("ISO 200",L.photo.x+L.photo.w,81);
@@ -1819,6 +2165,19 @@ function drawScene(g,t,src,progress,opts){
   }
 
 
+  /* half-frame divider: the thin dark line between the two cells,
+     present in the viewfinder, the developed photo and every export */
+  if(t.diptych){
+    g.save();
+    g.globalAlpha=opts.live?1:clamp(0.08+dev*0.92,0,1);
+    var midX=ph.x+ph.w/2;
+    g.fillStyle="rgba(12,9,6,.92)";
+    g.fillRect(midX-2.5,ph.y,5,ph.h);
+    g.fillStyle="rgba(255,244,220,.28)";
+    g.fillRect(midX+2.5,ph.y,1.5,ph.h);
+    g.restore();
+  }
+
   /* paper gloss: a soft diagonal sheen, stronger on glossy papers */
   if(paper&&eg.gloss){
     g.save();
@@ -1852,7 +2211,7 @@ function drawScene(g,t,src,progress,opts){
     g.restore();
   }
 
-  if((t.id==="ccd"||t.id==="disposable")&&opts.showDate&&opts.dateStr){
+  if(!frameless&&(t.id==="ccd"||t.id==="disposable")&&opts.showDate&&opts.dateStr){
     g.save();
     g.globalAlpha=opts.live?0.95:clamp(dev*1.4,0,1);
     g.font="700 "+(t.id==="ccd"?40:36)+"px ui-monospace,Menlo,monospace";
@@ -1868,11 +2227,32 @@ function drawScene(g,t,src,progress,opts){
   if(opts.live||opts.preview){
     g.save();
     g.strokeStyle="rgba(255,255,255,.28)"; g.lineWidth=1.5;
-    for(var gi=1;opts.grid!==false&&gi<3;gi++){
-      g.beginPath(); g.moveTo(ph.x+ph.w*gi/3,ph.y+14); g.lineTo(ph.x+ph.w*gi/3,ph.y+ph.h-14); g.stroke();
-      g.beginPath(); g.moveTo(ph.x+14,ph.y+ph.h*gi/3); g.lineTo(ph.x+ph.w-14,ph.y+ph.h*gi/3); g.stroke();
+    if(opts.grid!==false){
+      /* half-frame grids each cell on its own thirds */
+      var vLines=t.diptych?[1/6,2/6,4/6,5/6]:[1/3,2/3];
+      vLines.forEach(function(fx){
+        g.beginPath(); g.moveTo(ph.x+ph.w*fx,ph.y+14); g.lineTo(ph.x+ph.w*fx,ph.y+ph.h-14); g.stroke();
+      });
+      for(var gi=1;gi<3;gi++){
+        g.beginPath(); g.moveTo(ph.x+14,ph.y+ph.h*gi/3); g.lineTo(ph.x+ph.w-14,ph.y+ph.h*gi/3); g.stroke();
+      }
+    }
+    if(t.id==="leica"){
+      /* rangefinder bright-line frame floating inside the view */
+      g.strokeStyle="rgba(0,0,0,.35)"; g.lineWidth=5;
+      roundRect(g,ph.x+36,ph.y+36,ph.w-72,ph.h-72,16); g.stroke();
+      g.strokeStyle="rgba(255,255,255,.88)"; g.lineWidth=2.5;
+      roundRect(g,ph.x+36,ph.y+36,ph.w-72,ph.h-72,16); g.stroke();
+    }
+    if(t.id==="hasselblad"){
+      /* waist-level focusing screen crosshair over the square frame */
+      g.strokeStyle="rgba(255,255,255,.20)"; g.lineWidth=1.5;
+      g.beginPath(); g.moveTo(ph.x+ph.w/2,ph.y+18); g.lineTo(ph.x+ph.w/2,ph.y+ph.h-18); g.stroke();
+      g.beginPath(); g.moveTo(ph.x+18,ph.y+ph.h/2); g.lineTo(ph.x+ph.w-18,ph.y+ph.h/2); g.stroke();
+      g.beginPath(); g.arc(ph.x+ph.w/2,ph.y+ph.h/2,ph.w*0.16,0,Math.PI*2); g.stroke();
     }
     var m=26,arm=44;
+    if(!frameless){
     g.strokeStyle="rgba(20,24,30,.45)"; g.lineWidth=7; g.lineCap="round";
     var cornersBg=[[ph.x+m,ph.y+m,1,1],[ph.x+ph.w-m,ph.y+m,-1,1],[ph.x+m,ph.y+ph.h-m,1,-1],[ph.x+ph.w-m,ph.y+ph.h-m,-1,-1]];
     cornersBg.forEach(function(cn){
@@ -1887,6 +2267,7 @@ function drawScene(g,t,src,progress,opts){
       g.moveTo(cn[0]+arm*cn[2],cn[1]); g.lineTo(cn[0],cn[1]); g.lineTo(cn[0],cn[1]+arm*cn[3]);
       g.stroke();
     });
+    }
     /* centre focus bracket */
     var cx=ph.x+ph.w/2, cy=ph.y+ph.h/2, fb=52;
     g.strokeStyle="rgba(255,255,255,.92)"; g.lineWidth=3;
@@ -1895,20 +2276,21 @@ function drawScene(g,t,src,progress,opts){
       g.moveTo(cn[0]+26*cn[2],cn[1]); g.lineTo(cn[0],cn[1]); g.lineTo(cn[0],cn[1]+26*cn[3]);
       g.stroke();
     });
+    var pillIn=frameless?56:22;
     g.fillStyle="rgba(24,28,34,.55)";
-    roundRect(g,ph.x+22,ph.y+22,196,44,22); g.fill();
-    g.fillStyle="#e5483c"; g.beginPath(); g.arc(ph.x+50,ph.y+44,8,0,Math.PI*2); g.fill();
+    roundRect(g,ph.x+pillIn,ph.y+22,196,44,22); g.fill();
+    g.fillStyle="#e5483c"; g.beginPath(); g.arc(ph.x+pillIn+28,ph.y+44,8,0,Math.PI*2); g.fill();
     g.fillStyle="#fff6e2"; g.font="600 25px \"PingFang SC\",sans-serif";
     g.textAlign="left"; g.textBaseline="middle";
-    g.fillText(opts.live?"取景中":"预览",ph.x+70,ph.y+45);
+    g.fillText(opts.live?"取景中":"预览",ph.x+pillIn+48,ph.y+45);
     if(opts.ev){
       var evText="EV "+(opts.ev>0?"+":"")+opts.ev.toFixed(1);
       g.font="600 24px ui-monospace,Menlo,monospace";
       var evW=g.measureText(evText).width+36;
       g.fillStyle="rgba(24,28,34,.55)";
-      roundRect(g,ph.x+ph.w-evW-22,ph.y+22,evW,44,22); g.fill();
+      roundRect(g,ph.x+ph.w-evW-pillIn,ph.y+22,evW,44,22); g.fill();
       g.fillStyle="#fff6e2"; g.textAlign="center";
-      g.fillText(evText,ph.x+ph.w-evW/2-22,ph.y+45);
+      g.fillText(evText,ph.x+ph.w-evW/2-pillIn,ph.y+45);
     }
     g.restore();
   }
@@ -1964,7 +2346,7 @@ function currentOpts(){
     caption:state.caption,dateStr:state.dateStr,showDate:state.showDate,
     flip:state.flip&&isLiveView(),
     live:isLiveView(),preview:state.mode==="shoot",filmId:activeFilmId(),filmEdge:state.filmEdge,
-    paperId:activePaperId(),ev:state.ev,grid:state.grid,
+    paperId:activePaperId(),ev:state.ev,grid:state.grid,stageDark:true,
     flash:state.flashFired&&state.mode!=="shoot",
     /* developing preview grades lighter for smoothness; the finished
        photo and every export grade at full HD scale */
@@ -1981,8 +2363,74 @@ function render(){
   ctx.setTransform(ds,0,0,ds,0,0);
   drawScene(ctx,t,state.source,state.progress,currentOpts());
   ctx.setTransform(1,0,0,1,0,0);
+  updateBackdrop();
+  fitCanvas();
   updateGalleryPlate();
 }
+/* blurred echo of the frame behind the paper, so the full-screen
+   viewfinder surround is image ambience rather than black bars.
+   Tiny backing store + CSS blur keeps it cheap in the live loop. */
+var backdropCanvas=$("vfBackdrop"),backdropCtx=backdropCanvas?backdropCanvas.getContext("2d"):null,lastBackdrop=0;
+function updateBackdrop(){
+  if(!backdropCtx)return;
+  var now=performance.now();
+  if(now-lastBackdrop<140)return;
+  lastBackdrop=now;
+  var sw=canvas.width,sh=canvas.height; if(!sw||!sh)return;
+  var side=Math.min(sw,sh);
+  backdropCtx.drawImage(canvas,(sw-side)/2,(sh-side)/2,side,side,0,0,160,160);
+}
+/* Size the displayed canvas so the PAPER fills the viewfinder area
+   edge-to-edge: the dark table margin baked into the canvas around the
+   paper is cropped off-screen on the phone, while exports keep the
+   full composition. While shooting/developing it is pushed a touch
+   larger still (a few percent of the sides slide under the screen
+   edge, Dazz-style); the finished photo is shown whole again. */
+function fitCanvas(){
+  var wrap=$("paperWrap"); if(!wrap)return;
+  var pw=wrap.clientWidth,ph=wrap.clientHeight;
+  if(!pw||!ph)return;
+  var t=TEMPLATES[state.tpl],L=layout(t);
+  /* zoom a touch while shooting, but never let the paper itself grow
+     taller than the viewfinder area, so its bottom edge (date stamp,
+     caption) stays clear of the tool row */
+  var scale=Math.min(Math.min(pw/L.paper.w,ph/L.paper.h)*(state.mode==="done"?1:1.07),ph/L.paper.h);
+  var w=t.W*scale,h=t.H*scale;
+  if(Math.abs((parseFloat(canvas.style.width)||0)-w)>1||Math.abs((parseFloat(canvas.style.height)||0)-h)>1){
+    canvas.style.width=w+"px"; canvas.style.height=h+"px";
+  }
+  var frame=wrap.querySelector(".vf-frame");
+  if(frame){
+    frame.style.left=(L.paper.x*scale+5)+"px";
+    frame.style.top=(L.paper.y*scale+5)+"px";
+    frame.style.right=((t.W-L.paper.x-L.paper.w)*scale+5)+"px";
+    frame.style.bottom=((t.H-L.paper.y-L.paper.h)*scale+5)+"px";
+  }
+}
+/* Dazz-style chrome: top title, parameter capsules, camera-switch label */
+var FOCAL={sx70:"35mm",sony:"35mm",nikon:"24–70mm",fuji:"23mm",film:"50mm",leica:"35mm",hasselblad:"80mm",half:"28mm",ccd:"35mm",disposable:"32mm"};
+function syncChrome(){
+  var t=TEMPLATES[state.tpl],f=activeFilm();
+  $("vfTitle").textContent=t.short+" · "+(FOCAL[state.tpl]||"35mm");
+  $("focalLabel").textContent=FOCAL[state.tpl]||"35mm";
+  $("filmCapsuleLabel").textContent=f?f.name:(t.clean?"干净直出":"本色");
+  $("filmCapsule").setAttribute("aria-label","当前胶片："+(f?f.maker+" "+f.name:(t.clean?"干净直出，无胶片":"相机本色"))+"，点按打开胶片库更换");
+  $("evCapsuleLabel").textContent=state.ev?(state.ev>0?"+":"")+state.ev.toFixed(1):"0";
+  $("camSwitchName").textContent=t.short;
+  $("camSwitchBtn").setAttribute("aria-label","当前相机 "+t.name+"，点按更换相机、胶片和相纸");
+}
+/* bottom sheets (replace / wall / more) */
+function openSheet(id){
+  var bd=$(id); if(!bd||!bd.hidden)return;
+  bd.hidden=false;
+  requestAnimationFrame(function(){requestAnimationFrame(function(){bd.classList.add("open")})});
+}
+function closeSheet(id){
+  var bd=$(id); if(!bd||bd.hidden)return;
+  bd.classList.remove("open");
+  setTimeout(function(){bd.hidden=true},reduced?0:320);
+}
+function sheetOpen(id){var bd=$(id);return !!(bd&&!bd.hidden)}
 /* elegant plate under the finished photo: camera, film, date, resolution */
 var galleryPlateSig="";
 function plateDate(iso){
@@ -1993,7 +2441,7 @@ function plateDate(iso){
 function galleryMetaText(){
   var t=TEMPLATES[state.tpl],f=activeFilm(),pp=effectivePaper();
   var filmPart=t.frameless
-    ?(f?f.maker+" "+f.name+" · 无边框":"干净直出 · 无边框")
+    ?(f?f.maker+" "+f.name+" · 无边框":(t.clean?"干净直出 · 无边框":"相机本色 · 无边框"))
     :(f?f.maker+" "+f.name:"相机本色");
   var paperPart=pp?pp.maker+" "+pp.name+" 相纸":"";
   return {
@@ -2051,6 +2499,9 @@ function playShutter(dest){
   if(state.tpl==="ccd"||state.tpl==="disposable")noiseBurst(ac,out,now,0.12,6000,0.18,"highpass");
   if(state.tpl==="sony")playBeep(dest,0.02,2093);
   if(state.tpl==="nikon")noiseBurst(ac,out,now+0.03,0.07,700,0.32);
+  if(state.tpl==="leica")noiseBurst(ac,out,now+0.02,0.05,900,0.30);
+  if(state.tpl==="hasselblad")noiseBurst(ac,out,now+0.03,0.11,320,0.42,"lowpass");
+  if(state.tpl==="half")noiseBurst(ac,out,now+0.16,0.04,2400,0.22,"highpass");
 }
 function playMotor(dest,dur){
   var ac=ensureAudio(dest); if(!ac)return;
@@ -2106,6 +2557,9 @@ function playDevelopSound(dest){
   else if(state.tpl==="ccd")playFlashCharge(dest);
   else if(state.tpl==="sony")playBeep(dest,0.06,1560);
   else if(state.tpl==="nikon")playBeep(dest,0.05,1244);
+  else if(state.tpl==="leica")playWind(dest);
+  else if(state.tpl==="hasselblad")playMotor(dest,0.55);
+  else if(state.tpl==="half")playWind(dest);
   else if(state.tpl==="fuji"){playBeep(dest,0.05,880)}
 }
 
@@ -2113,13 +2567,13 @@ function playDevelopSound(dest){
 function syncUI(){
   var live=isLiveView();
   $("liveDot").classList.toggle("on",live);
-  if(state.camState==="starting")$("liveLabel").textContent="正在开启摄像头…";
-  else if(live)$("liveLabel").textContent=(state.facing==="user"?"前置镜头":"后置镜头")+"取景中";
-  else if(state.stream)$("liveLabel").textContent="已拍好一张";
-  else if(state.camState==="blocked")$("liveLabel").textContent="摄像头未授权";
-  else if(state.camState==="unavailable")$("liveLabel").textContent="摄像头不可用";
-  else if(state.demoTry)$("liveLabel").textContent="示例画面试拍";
-  else $("liveLabel").textContent="摄像头未开启";
+  if(state.camState==="starting")$("liveLabel").textContent="开启中…";
+  else if(live)$("liveLabel").textContent=(state.facing==="user"?"前置":"后置")+"取景中";
+  else if(state.stream)$("liveLabel").textContent="已拍好";
+  else if(state.camState==="blocked")$("liveLabel").textContent="未授权";
+  else if(state.camState==="unavailable")$("liveLabel").textContent="不可用";
+  else if(state.demoTry)$("liveLabel").textContent="示例画面";
+  else $("liveLabel").textContent="未开启";
 
   $("cameraBtnText").textContent=state.stream?"关闭摄像头":"开启摄像头";
   syncToolsUI();
@@ -2132,8 +2586,13 @@ function syncUI(){
 
   var showPrompt=!state.stream&&state.mode==="shoot"&&!state.demoTry&&state.camState!=="starting";
   $("camPrompt").hidden=!showPrompt;
+  $("stageStatus").style.visibility=showPrompt?"hidden":"visible";
   $("resultActions").hidden=state.mode!=="done";
+  $("captionBtn").hidden=!!TEMPLATES[state.tpl].frameless;
   $("backToLiveBtn").textContent=state.stream?"回到取景再拍":"开启摄像头再拍";
+  $("stageSection").dataset.mode=state.mode;
+  fitCanvas();
+  syncChrome();
 }
 function setPrompt(title,text,btnText){
   $("camPromptTitle").textContent=title;
@@ -2144,13 +2603,14 @@ function setPrompt(title,text,btnText){
 /* ================= develop animation ================= */
 function develop(replay){
   cancelAnimationFrame(animId);
+  pendingVideoSheet=false; setExporting(false);
   if(!replay)invalidatePrepared();
   state.mode="developing"; state.progress=0;
   syncUI(); render();
   var dur=reduced?700:(TEMPLATES[state.tpl].devDur||3200);
   var start=performance.now();
   playDevelopSound();
-  var names={sx70:"相纸吐出中，画面慢慢显影…",sony:"快门落下，索尼直出成像中…",nikon:(activeFilm()?"快门落下，尼康套着 "+activeFilm().name+" 胶片色彩成像中…":"快门落下，尼康干净直出成像中…"),fuji:"胶片模拟显影中，绿调慢慢浮现…",film:"负片在药水里翻成正片…",ccd:"闪光灯亮起，CCD 成像中…",disposable:"过片上弦，漏光和颗粒慢慢显出来…"};
+  var names={sx70:"相纸吐出中，画面慢慢显影…",sony:"快门落下，索尼直出成像中…",nikon:(activeFilm()?"快门落下，尼康套着 "+activeFilm().name+" 胶片色彩成像中…":"快门落下，尼康干净直出成像中…"),fuji:"胶片模拟显影中，绿调慢慢浮现…",film:"负片在药水里翻成正片…",ccd:"闪光灯亮起，CCD 成像中…",disposable:"过片上弦，漏光和颗粒慢慢显出来…",leica:"旁轴快门落下，德味高对比成像中…",hasselblad:"反光板升起，中画幅方画幅成像中…",half:"咔嚓、咔嚓，左右两格一起显影…"};
   setStatus("<b>"+names[state.tpl]+"</b>");
   /* pre-grade the full-HD photo in the background while it develops,
      so the finished gallery view and exports are instant and sharp */
@@ -2166,7 +2626,8 @@ function develop(replay){
     if(p<1){animId=requestAnimationFrame(frame)}
     else{
       state.mode="done"; state.progress=1; render(); syncUI();
-      setStatus(TEMPLATES[state.tpl].frameless?(activeFilm()?"<b>成像完成 · 尼康 + "+activeFilm().name+"，全画面无边框。</b>点按照片全屏查看细节，或点「保存静态图」存进相册。":"<b>成像完成 · 干净直出，无边框高清照片。</b>点按照片全屏查看细节，或点「保存静态图」存进相册。"):"<b>显影完成 · 高清成片。</b>点按照片全屏查看细节，或点「保存实况视频」存进相册。");
+      var doneTpl=TEMPLATES[state.tpl];
+      setStatus(doneTpl.frameless?(activeFilm()?"<b>成像完成 · "+doneTpl.name+" + "+activeFilm().name+"，全画面无边框。</b>点按照片全屏查看细节，或点「保存静态图」存进相册。":(doneTpl.clean?"<b>成像完成 · 干净直出，无边框高清照片。</b>点按照片全屏查看细节，或点「保存静态图」存进相册。":"<b>成像完成 · "+doneTpl.name+"，全画面无边框，只保留拍照质感。</b>点按照片全屏查看细节，或点「保存静态图」存进相册。")):"<b>显影完成 · 高清成片。</b>点按照片全屏查看细节，或点「保存实况视频」存进相册。");
       if(!replay)addToWall(); else updateWallThumb();
       prepareExports();
     }
@@ -2264,7 +2725,7 @@ function cancelCountdown(silent){
   $("countdown").hidden=true;
   syncUI();
   if(!silent){
-    setStatus("<b>定时已取消。</b>摆好姿势，按下红色快门拍照。");
+    setStatus("<b>定时已取消。</b>摆好姿势，按下快门拍照。");
     toast("定时已取消");
   }
 }
@@ -2308,10 +2769,9 @@ function focusAtEvent(e){
   var box=$("focusBox");
   box.hidden=false;
   box.classList.remove("locked");
-  /* pixel position from the canvas's real offset inside .paper-wrap
-     (the canvas is centred and capped at 440px, the wrap is full width) */
-  box.style.left=(canvas.offsetLeft+fx*rect.width)+"px";
-  box.style.top=(canvas.offsetTop+fy*rect.height)+"px";
+  /* focus box is positioned inside .canvas-box, which hugs the canvas */
+  box.style.left=(fx*rect.width)+"px";
+  box.style.top=(fy*rect.height)+"px";
   box.style.animation="none"; void box.offsetWidth; box.style.animation="";
   clearTimeout(focusTimer); clearTimeout(focusLockTimer);
   focusLockTimer=setTimeout(function(){box.classList.add("locked")},380);
@@ -2333,7 +2793,7 @@ function focusAtEvent(e){
         });
       }
     }catch(err){}
-    setStatus("<b>已对焦到点按位置。</b>曝光补偿和闪光在下方工具栏里调，摆好姿势按下快门。");
+    setStatus("<b>已对焦到点按位置。</b>曝光在取景框下方胶囊里调，摆好姿势按下快门。");
   }else{
     setStatus("<b>对焦框已出现。</b>开启摄像头后，点按取景画面就能对焦到那个位置。");
   }
@@ -2354,6 +2814,7 @@ function afterExposureChange(){
 }
 function returnToLive(){
   if(!state.stream){startCamera(true);return}
+  pendingVideoSheet=false; setExporting(false);
   cancelCountdown(true);
   state.flashFired=false;
   cancelAnimationFrame(animId);
@@ -2361,10 +2822,11 @@ function returnToLive(){
   state.source=video; state.sourceIsDemo=false;
   state.flip=(state.facing==="user");
   render(); syncUI();
-  setStatus("<b>取景中。</b>画面实时显示在相纸框里，摆好姿势按下快门。");
+  setStatus("<b>取景中。</b>画面实时显示在取景框里，摆好姿势按下快门。");
 }
 function shoot(){
-  if(state.exporting)return;
+  /* waiting on a video save never makes the shutter a dead press */
+  if(state.exporting){pendingVideoSheet=false;setExporting(false)}
   if(state.counting){cancelCountdown();return}
   if(state.mode==="developing"){toast("正在显影，稍等一下");return}
   if(state.camState==="starting"){toast("摄像头正在开启，马上就好");return}
@@ -2451,7 +2913,7 @@ function startCamera(manual){
   if(state.stream){returnToLive();return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     state.camState="unavailable";
-    setPrompt("这个浏览器不支持摄像头","当前浏览器没法调用相机取景。可以从相册导入一张照片，套上模版显影，再保存到相册。","再试一次");
+    setPrompt("这个浏览器不支持摄像头","当前浏览器没法调用相机取景。可以从相册导入一张照片，套上相机和胶片显影，再保存到相册。","再试一次");
     setStatus("<b>摄像头不可用。</b>点「从相册导入」，一样能完整显影和保存。");
     $("camStatusText").textContent="当前浏览器不支持调用摄像头，可以从相册导入照片，显影和保存到相册都不受影响。";
     syncUI();
@@ -2494,8 +2956,8 @@ function startCamera(manual){
     state.mode="shoot"; state.progress=1;
     state.source=video; state.sourceIsDemo=false;
     render(); syncUI();
-    setStatus("<b>取景中。</b>画面实时显示在相纸框里，带当前模版色调。摆好姿势，按下红色快门。");
-    $("camStatusText").textContent="摄像头已开启，取景画面实时显示在相纸框里。按红色快门直接拍摄；拍完点「回到取景」可以接着拍下一张。";
+    setStatus("<b>取景中。</b>画面实时显示在取景框里，带当前模版色调。摆好姿势，按下快门。");
+    $("camStatusText").textContent="摄像头已开启，取景画面实时显示在取景框里。按快门直接拍摄；拍完点「回到取景」可以接着拍下一张。";
     stopLiveLoop(); liveLoop();
   }).catch(function(err){
     state.stream=null;
@@ -2511,8 +2973,8 @@ function startCamera(manual){
       toast(info.title);
     }else{
       /* quiet prompt on first load: many browsers need a tap first */
-      setPrompt("开启摄像头取景","点下面开启摄像头，画面会实时出现在相纸取景框里，带上当前模版的色调。摆好姿势，按下红色快门就能拍。","开启摄像头");
-      setStatus("点<b>「开启摄像头」</b>或直接按红色快门，就能开始取景拍照。");
+      setPrompt("开启摄像头取景","点下面开启摄像头，画面会实时出现在取景框里，带上当前相机和胶片的色调。摆好姿势，按下快门就能拍。","开启摄像头");
+      setStatus("点<b>「开启摄像头」</b>或直接按快门，就能开始取景拍照。");
     }
     syncUI();
   });
@@ -2525,11 +2987,11 @@ function stopCamera(){
   if(state.mode==="shoot"){
     state.source=makeDemoScene(); state.sourceIsDemo=true; state.progress=1; render();
     setPrompt("开启摄像头取景","摄像头已关闭。点下面重新开启取景，或从相册导入一张照片显影。","开启摄像头");
-    setStatus("摄像头已关闭。按红色快门或点「开启摄像头」，就能重新取景拍照。");
+    setStatus("摄像头已关闭。按快门或点「开启摄像头」，就能重新取景拍照。");
   }else{
     setStatus("<b>摄像头已关闭。</b>这张照片还在，可以保存到相册；想再拍点「开启摄像头再拍」。");
   }
-  $("camStatusText").textContent="摄像头已关闭。按红色快门或点「开启摄像头」，画面会实时出现在相纸取景框里。";
+  $("camStatusText").textContent="摄像头已关闭。按快门或点「开启摄像头」，画面会实时出现在取景框里。";
   syncUI();
 }
 function flipCamera(){
@@ -2629,6 +3091,7 @@ function shotRecord(shot){
     id:shot.id,tpl:shot.tpl,film:shot.film||null,filmEdge:shot.filmEdge!==false,
     paper:shot.paper||null,ev:shot.ev||0,flash:!!shot.flash,
     caption:shot.caption||"",dateStr:shot.dateStr||"",showDate:shot.showDate!==false,
+    framelessV:2,
     createdAt:shot.createdAt||Date.now(),
     thumbBlob:shot.thumbBlob||null,sourceBlob:shot.sourceBlob||null,finalBlob:shot.finalBlob||null
   };
@@ -2680,6 +3143,7 @@ function loadWallFromDB(){
           id:rec.id,tpl:rec.tpl,film:rec.film||null,filmEdge:rec.filmEdge!==false,
           paper:rec.paper||null,ev:rec.ev||0,flash:!!rec.flash,
           caption:rec.caption||"",dateStr:rec.dateStr||"",showDate:rec.showDate!==false,
+          framelessV:rec.framelessV||0,
           createdAt:rec.createdAt||0,source:null,thumb:"",
           thumbBlob:rec.thumbBlob||null,sourceBlob:rec.sourceBlob||null,
           finalBlob:rec.finalBlob||null,finalFile:null,persisted:true
@@ -2703,7 +3167,20 @@ function loadWallFromDB(){
     shots.forEach(function(s){known[s.id]=true});
     restored.forEach(function(shot){
       if(known[shot.id])return;
-      if(!shot.thumb&&shot.source){
+      /* Sony / 135 / CCD works saved before they went frameless still carry
+         the old white/black border in their stored thumb and final image:
+         re-render the thumb from the source and drop the stored final so
+         the wall and batch export come back clean, once. */
+      if(shot.source&&shot.framelessV!==2&&["sony","film","ccd"].indexOf(shot.tpl)>=0){
+        shot.filmEdge=false; shot.caption="";
+        setShotFinal(shot,null);
+        var tc2=renderThumbCanvas(shot);
+        shot.thumb=tc2.toDataURL("image/jpeg",0.88);
+        canvasToBlob(tc2,"image/jpeg",0.88).then(function(b){
+          if(b)shot.thumbBlob=b;
+          persistShot(shot);
+        });
+      }else if(!shot.thumb&&shot.source){
         var tc=renderThumbCanvas(shot);
         shot.thumb=tc.toDataURL("image/jpeg",0.88);
         canvasToBlob(tc,"image/jpeg",0.88).then(function(b){
@@ -2751,8 +3228,11 @@ function renderThumbCanvas(shot){
   return c;
 }
 function refreshShotThumb(shot){
-  var tc=renderThumbCanvas(shot);
-  shot.thumb=tc.toDataURL("image/jpeg",0.88);
+  var tc;
+  try{
+    tc=renderThumbCanvas(shot);
+    shot.thumb=tc.toDataURL("image/jpeg",0.88);
+  }catch(e){return Promise.resolve(null)}
   return canvasToBlob(tc,"image/jpeg",0.88).then(function(b){
     if(b)shot.thumbBlob=b;
     return b;
@@ -2777,7 +3257,7 @@ function addToWall(){
     return persistShot(shot);
   }).then(function(ok){
     if(ok)toast("已贴上照片墙并长期保存，刷新也不会丢");
-  });
+  }).catch(function(){});
   renderWall();
 }
 function updateWallThumb(){
@@ -2870,11 +3350,32 @@ function renderWall(){
     wall.appendChild(wrap);
   });
   updateWallTools();
+  var latest=shots[0],thumbImg=$("wallThumbImg");
+  if(latest&&latest.thumb){
+    thumbImg.src=latest.thumb; thumbImg.hidden=false;
+    $("wallThumbPlaceholder").hidden=true;
+    $("wallThumbBtn").setAttribute("aria-label","打开照片墙，最近一张是"+TEMPLATES[latest.tpl].name+"作品");
+  }else{
+    thumbImg.hidden=true; thumbImg.removeAttribute("src");
+    $("wallThumbPlaceholder").hidden=false;
+    $("wallThumbBtn").setAttribute("aria-label","打开照片墙");
+  }
 }
 function loadShot(shot){
-  if(state.exporting||batchBusy)return;
+  if(batchBusy){toast("正在批量处理，稍等一下");return}
   if(!shot.source){
-    toast("这张的原图没能恢复，只能看照片墙缩略图；建议以后及时保存到相册");
+    /* the source photo is gone but the finished HD image may still be
+       stored: offer it for saving instead of a dead end */
+    if(shot.finalBlob){
+      closeSheet("wallBackdrop");
+      setPrepared("image",shot.finalBlob,shotFileName(shot));
+      preparedFromWall=true;
+      openSaveSheet("image");
+      $("saveTitle").textContent="保存这张照片到相册";
+      toast("这张原图没恢复，但高清成片还在，直接保存这张");
+    }else{
+      toast("这张的原图没能恢复，只能看照片墙缩略图；建议以后及时保存到相册");
+    }
     return;
   }
   if(shot.tpl==="nikon"){state.nikonFilm=shot.film||null;state.nikonPaper=shot.paper||null}
@@ -2889,7 +3390,7 @@ function loadShot(shot){
   $("captionInput").value=shot.caption;
   $("dateInput").value=shot.dateStr;
   $("dateToggle").setAttribute("aria-pressed",String(shot.showDate));
-  window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});
+  closeSheet("wallBackdrop");
   ensureAudio();
   invalidatePrepared();
   develop(true);
@@ -2928,7 +3429,9 @@ function generateFinalForShot(shot){
   c.width=t.W*HD_SCALE; c.height=t.H*HD_SCALE;
   var g=c.getContext("2d");
   g.setTransform(HD_SCALE,0,0,HD_SCALE,0,0);
-  drawScene(g,t,shot.source,1,{caption:shot.caption,dateStr:shot.dateStr,showDate:shot.showDate,flip:false,filmId:shot.film||null,filmEdge:shot.filmEdge!==false,paperId:shot.paper||null,ev:shot.ev||0,flash:!!shot.flash,gradeScale:HD_SCALE});
+  try{
+    drawScene(g,t,shot.source,1,{caption:shot.caption,dateStr:shot.dateStr,showDate:shot.showDate,flip:false,filmId:shot.film||null,filmEdge:shot.filmEdge!==false,paperId:shot.paper||null,ev:shot.ev||0,flash:!!shot.flash,gradeScale:HD_SCALE});
+  }catch(e){return Promise.resolve(false)}
   return canvasToBlob(c,"image/jpeg",0.92).then(function(blob){
     if(!blob)return false;
     setShotFinal(shot,blob);
@@ -2990,15 +3493,19 @@ function closeBatchSheet(){
   },reduced?0:280);
 }
 function shareBatch(list){
+  if(shareInFlight)return true; /* a share sheet is already opening */
   var files=list.map(function(s){return s.finalFile}).filter(Boolean);
   if(files.length!==list.length||!canShareFileList(files))return false;
   /* synchronous inside the tap: no async work before this line */
+  shareInFlight=true;
   navigator.share({files:files}).then(function(){
+    shareInFlight=false;
     setWallStatus("<b>已打开系统面板。</b>在里面选「存储 "+list.length+" 张图像」，就一起进相册了。");
     toast("在系统面板里选「存储图像」即可");
     closeBatchSheet();
     setSelectMode(false);
-  }).catch(function(err){
+  },function(err){
+    shareInFlight=false;
     if(err&&err.name==="AbortError"){
       toast("已取消批量保存，选中状态还在，随时能再存");
     }else{
@@ -3018,8 +3525,15 @@ function batchSave(){
       setWallStatus("<b>正在准备高清成片 "+done+" / "+total+"…</b>");
     }).then(function(){
       var ready=list.filter(function(s){return s.finalFile});
-      if(!ready.length){toast("成片准备失败，换个浏览器试试");return}
+      if(!ready.length){
+        setWallStatus("<b>成片准备失败。</b>可以点开任意一张单独保存，或换个浏览器再试批量保存。");
+        toast("成片准备失败，点开单张也能保存");
+        return;
+      }
       openBatchSheet(ready);
+    }).catch(function(){
+      setWallStatus("<b>成片准备失败。</b>可以点开任意一张单独保存，或换个浏览器再试批量保存。");
+      toast("成片准备失败，点开单张也能保存");
     });
     return;
   }
@@ -3103,9 +3617,9 @@ function batchZipDownload(){
       var d=new Date();
       var name="live-frame-"+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)+"-"+list.length+"photos.zip";
       downloadBlob(zip,name);
-      var msg="ZIP 已开始下载，在「文件」App 的「下载」里点开它解压，再把图片存进相册。";
-      setWallStatus("<b>已打包下载。</b>"+msg);
-      toast(msg,5200);
+      var msg="ZIP 已尝试下载：在「文件」App 的「下载」里点开它解压，再把图片存进相册。如果没弹出下载（有些 App 内置浏览器会拦），长按上面的预览图逐张存最稳。";
+      setWallStatus("<b>已打包。</b>"+msg);
+      toast("没弹出下载的话，长按预览图逐张存",4600);
     }).catch(function(){toast("打包失败，可以长按预览图逐张保存")});
 }
 function batchEachDownload(){
@@ -3114,9 +3628,9 @@ function batchEachDownload(){
   list.forEach(function(shot,i){
     setTimeout(function(){downloadBlob(shot.finalBlob,shotFileName(shot))},i*450);
   });
-  var msg="正在逐张下载 "+list.length+" 张，文件在「文件」App 的「下载」文件夹里。浏览器如果拦下多次下载，改用打包 ZIP 或长按预览图保存。";
+  var msg="正在逐张尝试下载 "+list.length+" 张，文件在「文件」App 的「下载」文件夹里。浏览器如果拦下多次下载（内置浏览器常见），改用打包 ZIP 或长按预览图保存。";
   setWallStatus("<b>逐张下载中。</b>"+msg);
-  toast(msg,5200);
+  toast("没弹出下载的话，长按预览图保存",4600);
 }
 
 /* ---- batch import: many photos, current camera + film ---- */
@@ -3150,12 +3664,12 @@ function batchImport(files){
   batchBusy=true; updateWallTools();
   var t=TEMPLATES[state.tpl],f=activeFilm();
   var pp=effectivePaper();
-  var combo=t.name+(f?" + "+f.maker+" "+f.name+(t.frameless?"（全画面无边框）":""):(t.frameless?"（干净直出 · 无边框）":"（相机本色）"))
+  var combo=t.name+(f?" + "+f.maker+" "+f.name+(t.frameless?"（全画面无边框）":""):(t.clean?"（干净直出 · 无边框）":(t.frameless?"（相机本色 · 全画面无边框）":"（相机本色）")))
     +(pp?" + "+pp.maker+" "+pp.name+" 相纸":"");
   var bar=$("wallProgress"); bar.style.display="block";
   var fill=bar.querySelector("i"); fill.style.width="0%";
   setWallStatus("<b>批量导入中。</b>正在用 "+combo+" 生成 "+list.length+" 张作品…");
-  $("wallSection").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
+  openSheet("wallBackdrop");
   var base=Date.now(),newShots=[],failed=0,unsaved=0,chain=Promise.resolve();
   list.forEach(function(file,i){
     chain=chain.then(function(){
@@ -3216,8 +3730,9 @@ function batchImport(files){
    so Photos accepts them; (3) if sharing is blocked or fails, the sheet
    shows a full preview to long-press-save, plus a download fallback,
    instead of a dead-end "保存失败". */
-var prepared={image:null,video:null};   /* {blob,file,name,url} */
+var prepared={image:null,video:null};   /* {blob,file,name,url,dataUrl} */
 var prepToken=0, videoPreparing=false, pendingVideoSheet=false;
+var videoPrepSeq=0, shareInFlight=false, preparedFromWall=false;
 
 function stampName(ext){
   var d=new Date();
@@ -3234,11 +3749,27 @@ function makeFile(blob,name){
 }
 function setPrepared(kind,blob,name){
   if(prepared[kind]&&prepared[kind].url)URL.revokeObjectURL(prepared[kind].url);
-  prepared[kind]={blob:blob,file:makeFile(blob,name),name:name,url:URL.createObjectURL(blob)};
+  var entry={blob:blob,file:makeFile(blob,name),name:name,url:URL.createObjectURL(blob),dataUrl:null};
+  prepared[kind]=entry;
+  /* Long-press-to-save is the fallback that has to work inside in-app
+     webviews, where blob: previews sometimes get no save menu. A data:
+     URL preview is treated as a regular image there, so prepare one
+     alongside the blob (share/download still use the real File). */
+  if(kind==="image"&&blob.size<9000000&&window.FileReader){
+    try{
+      var reader=new FileReader();
+      reader.onload=function(){if(prepared[kind]===entry)entry.dataUrl=reader.result};
+      reader.readAsDataURL(blob);
+    }catch(e){}
+  }
 }
 function invalidatePrepared(){
   prepToken++;
-  videoPreparing=false; pendingVideoSheet=false;
+  videoPreparing=false;
+  /* pendingVideoSheet deliberately survives: if the user already tapped
+     "保存实况视频" and then changes film/paper/caption, the cancelled
+     recording re-records with the new settings and still opens the
+     sheet. Starting a new shot / returning to live clears it. */
   ["image","video"].forEach(function(kind){
     if(prepared[kind]&&prepared[kind].url)URL.revokeObjectURL(prepared[kind].url);
     prepared[kind]=null;
@@ -3263,35 +3794,43 @@ function renderExportCanvas(){
     {caption:state.caption,dateStr:state.dateStr,showDate:state.showDate,flip:false,filmId:activeFilmId(),filmEdge:state.filmEdge,paperId:activePaperId(),ev:state.ev,flash:state.flashFired&&state.mode!=="shoot",gradeScale:HD_SCALE});
   return c;
 }
-function prepareImage(cb){
-  var sig=prepSignature();
-  var c=renderExportCanvas();
+function prepareImage(cb,retries){
+  var sig=prepSignature(),c;
+  try{c=renderExportCanvas()}catch(e){if(cb)cb(false);return}
   var done=function(blob){
-    if(sig!==prepSignature()){ if(cb)prepareImage(cb); return; }
+    if(sig!==prepSignature()){
+      /* settings changed while encoding: regenerate with the new ones,
+         but never loop forever if they keep changing */
+      if(cb&&(retries||0)<6)prepareImage(cb,(retries||0)+1);
+      else if(cb)cb(false);
+      return;
+    }
     if(!blob){ if(cb)cb(false); return; }
-    setPrepared("image",blob,stampName("jpg"));
-    /* keep the wall's long-term copy in sync with the finished photo */
-    if(state.mode==="done"&&state.currentShotId){
-      for(var i=0;i<shots.length;i++){
-        if(shots[i].id===state.currentShotId){
-          setShotFinal(shots[i],blob);
-          persistShot(shots[i]);
-          break;
+    try{
+      setPrepared("image",blob,stampName("jpg"));
+      /* keep the wall's long-term copy in sync with the finished photo */
+      if(state.mode==="done"&&state.currentShotId){
+        for(var i=0;i<shots.length;i++){
+          if(shots[i].id===state.currentShotId){
+            setShotFinal(shots[i],blob);
+            persistShot(shots[i]);
+            break;
+          }
         }
       }
-    }
+    }catch(e){if(cb)cb(false);return}
     if(cb)cb(true);
   };
-  if(c.toBlob){
-    c.toBlob(done,"image/jpeg",0.95);
-  }else{
-    try{
+  try{
+    if(c.toBlob){
+      c.toBlob(done,"image/jpeg",0.95);
+    }else{
       var parts=c.toDataURL("image/jpeg",0.95).split(",");
       var bin=atob(parts[1]),arr=new Uint8Array(bin.length);
       for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
       done(new Blob([arr],{type:"image/jpeg"}));
-    }catch(e){done(null)}
-  }
+    }
+  }catch(e){done(null)}
 }
 function prepareExports(){
   if(state.mode!=="done")return;
@@ -3368,42 +3907,63 @@ function recordVideoBlob(done,background){
       if(rec.state!=="inactive")try{rec.stop()}catch(e){}
       return;
     }
-    var p=clamp((now-start)/dur,0,1);
-    if(!soundPlayed&&p>0.01){
-      soundPlayed=true;
-      if(audioDest||!background){
-        playShutter(audioDest||undefined);
-        setTimeout(function(){playDevelopSound(audioDest||undefined)},260);
+    try{
+      var p=clamp((now-start)/dur,0,1);
+      if(!soundPlayed&&p>0.01){
+        soundPlayed=true;
+        if(audioDest||!background){
+          playShutter(audioDest||undefined);
+          setTimeout(function(){playDevelopSound(audioDest||undefined)},260);
+        }
       }
+      g.save(); g.scale(c.width/t.W,c.height/t.H);
+      /* grade above the 1080-wide video's photo area, reusing the developing cache */
+      drawScene(g,t,src,p,{caption:state.caption,dateStr:state.dateStr,showDate:state.showDate,flip:false,slot:true,filmId:activeFilmId(),filmEdge:state.filmEdge,paperId:activePaperId(),ev:state.ev,flash:state.flashFired,gradeScale:1.4});
+      g.restore();
+      fill.style.width=Math.round(p*100)+"%";
+      if(p<1)requestAnimationFrame(frame);
+      else setTimeout(function(){if(rec.state!=="inactive")rec.stop()},250);
+    }catch(e){
+      /* never leave the recorder (and the save buttons) hanging */
+      if(rec.state!=="inactive")try{rec.stop()}catch(err){}
+      settle(null,null,"failed");
     }
-    g.save(); g.scale(c.width/t.W,c.height/t.H);
-    /* grade above the 1080-wide video's photo area, reusing the developing cache */
-    drawScene(g,t,src,p,{caption:state.caption,dateStr:state.dateStr,showDate:state.showDate,flip:false,slot:true,filmId:activeFilmId(),filmEdge:state.filmEdge,paperId:activePaperId(),ev:state.ev,flash:state.flashFired,gradeScale:1.4});
-    g.restore();
-    fill.style.width=Math.round(p*100)+"%";
-    if(p<1)requestAnimationFrame(frame);
-    else setTimeout(function(){if(rec.state!=="inactive")rec.stop()},250);
   }
   requestAnimationFrame(frame);
 }
 function startVideoPrep(openSheetAfter){
-  if(videoPreparing){ if(openSheetAfter)pendingVideoSheet=true; return; }
+  if(videoPreparing){
+    if(openSheetAfter){pendingVideoSheet=true;setExporting(true)}
+    return;
+  }
   videoPreparing=true;
+  var seq=++videoPrepSeq;
   if(openSheetAfter){pendingVideoSheet=true; setExporting(true)}
   $("exportStatus").textContent=openSheetAfter
     ?"正在录制显影过程…保持页面在前台，录好会自动弹出保存面板。"
     :"正在后台提前准备实况视频，准备好后点「保存实况视频」就能直接存进相册…";
   if(openSheetAfter)setStatus("<b>正在录制实况视频…</b>");
   recordVideoBlob(function(blob,ext,err){
+    if(seq!==videoPrepSeq)return; /* a newer recording superseded this one */
     videoPreparing=false;
     setExporting(false);
-    if(err==="cancelled")return;
+    if(err==="cancelled"){
+      /* settings changed mid-record: if the user is still waiting to
+         save, re-record with the new settings instead of dropping it */
+      if(pendingVideoSheet&&state.mode==="done"){
+        setTimeout(function(){
+          if(pendingVideoSheet&&state.mode==="done"&&!videoPreparing&&!prepared.video)startVideoPrep(true);
+        },700);
+      }else pendingVideoSheet=false;
+      return;
+    }
     if(!blob){
+      var wasWaiting=pendingVideoSheet;
       pendingVideoSheet=false;
       $("exportStatus").textContent=err==="unsupported"
         ?"这个浏览器录不了实况视频，可以先保存静态图到相册；换 Safari 打开就能录实况了。"
         :"实况视频没录成，可以先保存静态图到相册，或再点一次「保存实况视频」重试。";
-      if(openSheetAfter)toast("实况视频没录成，先存静态图吧");
+      if(openSheetAfter||wasWaiting)toast("实况视频没录成，先存静态图吧");
       return;
     }
     setPrepared("video",blob,stampName(ext));
@@ -3411,7 +3971,7 @@ function startVideoPrep(openSheetAfter){
     $("exportStatus").textContent="实况视频已准备好"+webmNote+"。点「保存实况视频」直接存进相册。";
     if(pendingVideoSheet){
       pendingVideoSheet=false;
-      openSaveSheet("video");
+      if(state.mode==="done")openSaveSheet("video");
     }
   },!openSheetAfter);
 }
@@ -3419,13 +3979,17 @@ function startVideoPrep(openSheetAfter){
 /* ---- share / fallback sheet ---- */
 var pendingSave=null;   /* {kind} */
 function sharePrepared(kind,onFail){
+  if(shareInFlight)return true; /* a share sheet is already opening */
   var p=prepared[kind];
   if(!p||!p.file||!canShareFiles(p.file))return false;
   /* synchronous inside the tap: no await before this line */
+  shareInFlight=true;
   navigator.share({files:[p.file]}).then(function(){
+    shareInFlight=false;
     $("exportStatus").textContent="已打开系统面板：在里面选「存储"+(kind==="video"?"视频":"图像")+"」，就存进相册了。";
     closeSaveSheet();
-  }).catch(function(err){
+  },function(err){
+    shareInFlight=false;
     if(err&&err.name==="AbortError"){
       toast("已取消保存，照片还在这里，随时能再存");
     }else if(onFail){
@@ -3450,7 +4014,8 @@ function openSaveSheet(kind,failMsg){
     if(playPromise&&playPromise.catch)playPromise.catch(function(){});
   }else{
     var img=document.createElement("img");
-    img.src=p.url; img.alt=TEMPLATES[state.tpl].frameless?"无边框静态图预览，长按可以保存到相册":"带相框的静态图预览，长按可以保存到相册";
+    /* data: URL preview so long-press-save also works in in-app webviews */
+    img.src=p.dataUrl||p.url; img.alt=TEMPLATES[state.tpl].frameless?"无边框静态图预览，长按可以保存到相册":"带相框的静态图预览，长按可以保存到相册";
     preview.appendChild(img);
   }
   var shareable=canShareFiles(p.file);
@@ -3476,6 +4041,14 @@ function closeSaveSheet(){
   var backdrop=$("saveBackdrop");
   backdrop.classList.remove("open");
   setTimeout(function(){backdrop.hidden=true},reduced?0:280);
+  if(preparedFromWall){
+    /* the sheet was showing a wall photo whose source is gone; put the
+       current photo's prepared image back so the next save is this one */
+    preparedFromWall=false;
+    if(prepared.image&&prepared.image.url)URL.revokeObjectURL(prepared.image.url);
+    prepared.image=null;
+    if(state.mode==="done")prepareImage();
+  }
 }
 function sharePending(){
   if(!pendingSave)return;
@@ -3492,9 +4065,11 @@ function downloadPending(){
   var a=document.createElement("a");
   a.href=p.url; a.download=p.name;
   document.body.appendChild(a); a.click(); a.remove();
-  var msg="已开始下载。文件在「文件」App 的「下载」文件夹里，长按它选「存储"+(pendingSave.kind==="video"?"视频":"图像")+"」就能进相册；也可以直接长按上面的预览保存。";
+  /* a blocked download (in-app webview / sandboxed frame) fails silently,
+     so never claim it landed: point at the long-press route that works */
+  var msg="已尝试下载到「文件」App 的「下载」文件夹：去那里长按文件选「存储"+(pendingSave.kind==="video"?"视频":"图像")+"」就能进相册。如果没弹出下载（有些 App 内置浏览器会拦），直接长按上面的预览保存最稳。";
   $("exportStatus").textContent=msg;
-  toast(msg,5200);
+  toast("没弹出下载的话，长按预览保存",4600);
 }
 
 /* ---- save button entry points ---- */
@@ -3524,6 +4099,7 @@ function exportVideo(){
   }
   if(videoPreparing){
     pendingVideoSheet=true;
+    setExporting(true);
     toast("实况视频正在准备，好了会自动弹出保存面板");
     return;
   }
@@ -3566,10 +4142,10 @@ function openViewer(){
   requestAnimationFrame(function(){viewer.classList.add("open")});
   var show=function(url){if(viewerState.open&&url)img.src=url};
   if(prepared.image&&prepared.image.url){
-    show(prepared.image.url);
+    show(prepared.image.dataUrl||prepared.image.url);
   }else{
     img.removeAttribute("src");
-    prepareImage(function(ok){if(ok&&prepared.image)show(prepared.image.url)});
+    prepareImage(function(ok){if(ok&&prepared.image)show(prepared.image.dataUrl||prepared.image.url)});
   }
   $("viewerCloseBtn").focus();
 }
@@ -3601,6 +4177,11 @@ function initViewer(){
   });
   $("viewerCloseBtn").addEventListener("click",closeViewer);
   $("viewerResetBtn").addEventListener("click",viewerReset);
+  /* the fullscreen photo itself can't be long-press-saved (zoom gestures
+     own the touch), so give it a real save button: same prepared file,
+     shared synchronously inside the tap; the fallback sheet opens above
+     the viewer */
+  $("viewerSaveBtn").addEventListener("click",exportPng);
   stage.addEventListener("pointerdown",function(e){
     e.preventDefault();
     try{stage.setPointerCapture(e.pointerId)}catch(err){}
@@ -3700,34 +4281,35 @@ function buildFilms(){
   });
 }
 function syncFilmUI(){
-  var t=TEMPLATES[state.tpl],nikon=!!t.frameless,f=activeFilm();
+  var t=TEMPLATES[state.tpl],clean=!!t.clean,frameless=!!t.frameless,f=activeFilm();
   $("filmCurrent").innerHTML=f
-    ?"已装 <b>"+f.maker+" "+f.name+"</b> · "+filmGroupName(f.group)+" · ISO "+f.iso+(nikon?" · 全画面无边框":"")
-    :(nikon?"<b>干净直出</b> · 无胶片 · 全画面无边框":"未装胶片 · 用相机本色拍摄");
-  $("filmToggle").textContent=f?("换胶片 · "+f.name):(nikon?"选胶片 · 可选 25 种":"选胶片 · 25 种");
+    ?"已装 <b>"+f.maker+" "+f.name+"</b> · "+filmGroupName(f.group)+" · ISO "+f.iso+(frameless?" · 全画面无边框":"")
+    :(clean?"<b>干净直出</b> · 无胶片 · 全画面无边框":(frameless?"相机本色 · 无胶片 · 全画面无边框":"未装胶片 · 用相机本色拍摄"));
+  $("filmToggle").textContent=f?("换胶片 · "+f.name):(clean?"选胶片 · 可选 25 种":"选胶片 · 25 种");
   $("filmDetail").innerHTML=f
-    ?"<b>"+f.maker+" "+f.name+"</b>（"+filmGroupName(f.group)+" · ISO "+f.iso+"）"+f.desc+(nikon?" 尼康只套这卷胶片的色彩性格，画面仍是全画面无边框，没有相纸边、齿孔片边、日期戳和手写字。":"")
-    :(nikon?"尼康默认<b>干净直出</b>，不装胶片就是自然锐利的原味。也可以选一卷胶片：取景预览和成片只换色彩性格，画面仍是全画面无边框；点「干净直出 / 无胶片」随时切回。"
-           :"选一卷胶片装进相机：取景预览和成片都会带上它的色彩性格，黑白胶片拍出来就是黑白，CineStill 800T 夜里高光会泛红晕。");
+    ?"<b>"+f.maker+" "+f.name+"</b>（"+filmGroupName(f.group)+" · ISO "+f.iso+"）"+f.desc+(frameless?" 这台相机只套这卷胶片的色彩性格，画面仍是全画面无边框，没有相纸边、齿孔片边、日期戳和手写字。":"")
+    :(clean?"尼康默认<b>干净直出</b>，不装胶片就是自然锐利的原味。也可以选一卷胶片：取景预览和成片只换色彩性格，画面仍是全画面无边框；点「干净直出 / 无胶片」随时切回。"
+           :"选一卷胶片装进相机：取景预览和成片都会带上它的色彩性格，黑白胶片拍出来就是黑白，CineStill 800T 夜里高光会泛红晕。"+(frameless?"不装胶片就是这台相机自己的质感，同样全画面无边框。":""));
   var noneBtn=$("filmNoneBtn");
-  noneBtn.textContent=nikon?"干净直出 / 无胶片":"不用胶片";
+  noneBtn.textContent=clean?"干净直出 / 无胶片":"不用胶片";
   noneBtn.setAttribute("aria-pressed",String(!f));
   var edgeBtn=$("filmEdgeBtn");
-  edgeBtn.hidden=nikon;
+  edgeBtn.hidden=frameless;
   edgeBtn.textContent="片边齿孔："+(state.filmEdge?"开":"关");
   edgeBtn.setAttribute("aria-pressed",String(state.filmEdge));
   Array.prototype.forEach.call(document.querySelectorAll(".film-card"),function(el){
     el.setAttribute("aria-pressed",String(el.dataset.film===activeFilmId()));
   });
+  syncChrome();
   syncPaperUI();
 }
 function updateTplDesc(){
   var t=TEMPLATES[state.tpl],lf=activeFilm(),pp=activePaper(),ppe=effectivePaper();
   $("tplDesc").innerHTML="<b>"+t.name+"</b> · "+t.desc
     +(t.frameless
-      ?(lf?"已选 <b>"+lf.maker+" "+lf.name+"</b>，只套胶片色彩，仍是全画面无边框。":"当前是干净直出；打开胶片库选一卷，只换色彩、仍无边框。")
+      ?(lf?"已选 <b>"+lf.maker+" "+lf.name+"</b>，只套胶片色彩，仍是全画面无边框。":(t.clean?"当前是干净直出；打开胶片库选一卷，只换色彩、仍无边框。":"当前是相机本色，全画面无边框；打开胶片库选一卷，只换色彩、仍无边框。"))
       :(lf?"已装 <b>"+lf.name+"</b> 胶片，色彩以胶片为准。":""))
-    +(ppe?"已配 <b>"+ppe.maker+" "+ppe.name+"</b> 相纸，与胶片叠加。":(pp&&t.frameless?"相纸已选 <b>"+pp.name+"</b>，选胶片后生效。":""))
+    +(ppe?"已配 <b>"+ppe.maker+" "+ppe.name+"</b> 相纸，与胶片叠加。":(pp&&t.clean?"相纸已选 <b>"+pp.name+"</b>，选胶片后生效。":""))
     +(isLiveView()?"取景画面已换成这个色调。":"");
 }
 function afterFilmChange(msg){
@@ -3741,25 +4323,24 @@ function afterFilmChange(msg){
     prepareImage();
     $("exportStatus").textContent=msg+"静态图已重新准备；点「保存实况视频」会按新胶片录好再弹出保存面板。";
   }else if(isLiveView()){
-    setStatus("<b>取景中。</b>"+msg+"摆好姿势，按下红色快门。");
+    setStatus("<b>取景中。</b>"+msg+"摆好姿势，按下快门。");
   }
 }
 function selectFilm(id){
   if(state.mode==="developing"){toast("正在显影，显影完再换胶片");return}
-  if(state.exporting)return;
-  var nikon=!!TEMPLATES[state.tpl].frameless;
+  var tpl=TEMPLATES[state.tpl],clean=!!tpl.clean,frameless=!!tpl.frameless;
   setActiveFilm(activeFilmId()===id?null:id);
   var f=activeFilm();
   afterFilmChange(f
-    ?("已装入 "+f.name+(nikon?"，尼康全画面无边框，只套胶片色彩，取景和成片同步。":"，取景和成片都是它的味道。"))
-    :(nikon?"已切回干净直出，尼康自然色、全画面无边框。":"已取出胶片，回到相机本色。"));
-  toast(f?("已装入 "+f.maker+" "+f.name):(nikon?"已切回干净直出":"已取出胶片"));
+    ?("已装入 "+f.name+(frameless?"，全画面无边框，只套胶片色彩，取景和成片同步。":"，取景和成片都是它的味道。"))
+    :(clean?"已切回干净直出，尼康自然色、全画面无边框。":"已取出胶片，回到相机本色。"));
+  toast(f?("已装入 "+f.maker+" "+f.name):(clean?"已切回干净直出":"已取出胶片"));
 }
 
 /* ================= paper library UI ================= */
 function buildPapers(){
   var grid=$("paperGrid"); grid.innerHTML="";
-  var nikonClean=!!TEMPLATES[state.tpl].frameless&&!activeFilm();
+  var nikonClean=!!TEMPLATES[state.tpl].clean&&!activeFilm();
   PAPERS.forEach(function(pp){
     var b=document.createElement("button");
     b.type="button"; b.className="film-card"; b.dataset.paper=pp.id;
@@ -3773,8 +4354,8 @@ function buildPapers(){
   });
 }
 function syncPaperUI(){
-  var t=TEMPLATES[state.tpl],nikon=!!t.frameless,f=activeFilm(),pp=activePaper();
-  var nikonClean=nikon&&!f;
+  var t=TEMPLATES[state.tpl],f=activeFilm(),pp=activePaper();
+  var nikonClean=!!t.clean&&!f;
   $("paperCurrent").innerHTML=nikonClean
     ?(pp?"已选 <b>"+pp.maker+" "+pp.name+"</b> · 选胶片后生效，干净直出不套相纸":"<b>干净直出不套相纸</b> · 选胶片后可配相纸")
     :(pp?"已用 <b>"+pp.maker+" "+pp.name+"</b> · "+pp.type+(f?" · 与 "+f.name+" 叠加":" · 与相机本色叠加")
@@ -3805,13 +4386,12 @@ function afterPaperChange(msg){
     prepareImage();
     $("exportStatus").textContent=msg+"静态图已重新准备；点「保存实况视频」会按新相纸录好再弹出保存面板。";
   }else if(isLiveView()){
-    setStatus("<b>取景中。</b>"+msg+"摆好姿势，按下红色快门。");
+    setStatus("<b>取景中。</b>"+msg+"摆好姿势，按下快门。");
   }
 }
 function selectPaper(id){
   if(state.mode==="developing"){toast("正在显影，显影完再换相纸");return}
-  if(state.exporting)return;
-  if(TEMPLATES[state.tpl].frameless&&!activeFilm()){
+  if(TEMPLATES[state.tpl].clean&&!activeFilm()){
     toast("尼康干净直出不套相纸，先选一卷胶片再配相纸");
     return;
   }
@@ -3831,9 +4411,25 @@ function buildTemplates(){
     var b=document.createElement("button");
     b.type="button"; b.className="chip"; b.dataset.tpl=id;
     b.setAttribute("aria-pressed",String(state.tpl===id));
-    b.setAttribute("aria-label","选择"+t.name+"模版："+t.desc);
-    b.innerHTML="<b>"+t.short+"</b><span>"+t.tag+"</span>";
-    b.addEventListener("click",function(){selectTemplate(id)});
+    b.setAttribute("aria-label","选择"+t.name+"："+t.desc);
+    /* clone the body artwork as the picker icon (ids renamed so the
+       gradient references stay unique) */
+    var orig=document.querySelector('#cameraStage .cam-svg[data-cam="'+id+'"]');
+    var icon="";
+    if(orig){
+      icon=orig.outerHTML
+        .replace('class="cam-svg"','class="chip-svg"')
+        .replace(/ data-cam="[^"]*"/,"")
+        .replace(" hidden","")
+        .replace(/id="([^"]+)"/g,'id="$1-chip"')
+        .replace(/url\(#([^)]+)\)/g,"url(#$1-chip)");
+    }
+    b.innerHTML=icon+"<b>"+t.short+"</b><span>"+t.tag+"</span>";
+    b.addEventListener("click",function(){
+      selectTemplate(id);
+      /* Dazz flow: picking a camera drops you back into the viewfinder */
+      if(sheetOpen("replaceBackdrop"))setTimeout(function(){closeSheet("replaceBackdrop")},340);
+    });
     box.appendChild(b);
   });
 }
@@ -3842,14 +4438,14 @@ function selectTemplate(id,silent){
   state.tpl=id;
   var t=TEMPLATES[id];
   document.documentElement.style.setProperty("--cam-accent",t.accent);
-  Array.prototype.forEach.call(document.querySelectorAll(".cam-svg"),function(el){
+  Array.prototype.forEach.call(document.querySelectorAll("#cameraStage .cam-svg"),function(el){
     if(el.getAttribute("data-cam")===id)el.removeAttribute("hidden");else el.setAttribute("hidden","");
   });
   $("cameraStage").setAttribute("aria-label",t.name+"相机机身");
   $("filmLib").hidden=false;
   $("captionSection").hidden=!!t.frameless;
   $("stageSection").classList.toggle("frameless",!!t.frameless);
-  buildFilms(); syncFilmUI(); buildPapers(); syncPaperUI(); updateTplDesc();
+  buildFilms(); syncFilmUI(); buildPapers(); syncPaperUI(); updateTplDesc(); syncChrome();
   Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(el){
     el.setAttribute("aria-pressed",String(el.dataset.tpl===id));
   });
@@ -3880,7 +4476,7 @@ function init(){
   $("shutterBtn").addEventListener("click",shoot);
   $("backToLiveBtn").addEventListener("click",returnToLive);
   $("replayBtn").addEventListener("click",function(){
-    if(state.exporting||state.mode==="developing")return;
+    if(state.mode==="developing")return;
     ensureAudio();
     develop(true);
   });
@@ -3956,7 +4552,7 @@ function init(){
     state.demoTry=true;
     if(state.mode==="shoot"){state.source=makeDemoScene();state.sourceIsDemo=true;render()}
     syncUI();
-    setStatus("这是<b>示例画面</b>。按红色快门看显影效果；想拍真的，点「开启摄像头」取景。");
+    setStatus("这是<b>示例画面</b>。按快门看显影效果；想拍真的，点「开启摄像头」取景。");
   });
   $("flipBtn").addEventListener("click",flipCamera);
   $("flipBtnShoot").addEventListener("click",flipCamera);
@@ -4002,10 +4598,10 @@ function init(){
   });
   $("filmNoneBtn").addEventListener("click",function(){
     if(state.mode==="developing"){toast("正在显影，显影完再换胶片");return}
-    var nikon=!!TEMPLATES[state.tpl].frameless;
+    var clean=!!TEMPLATES[state.tpl].clean;
     setActiveFilm(null);
-    afterFilmChange(nikon?"已切回干净直出，尼康自然色、全画面无边框。":"已取出胶片，回到相机本色。");
-    toast(nikon?"已切回干净直出":"已取出胶片");
+    afterFilmChange(clean?"已切回干净直出，尼康自然色、全画面无边框。":"已取出胶片，回到相机本色。");
+    toast(clean?"已切回干净直出":"已取出胶片");
   });
   $("filmEdgeBtn").addEventListener("click",function(){
     if(TEMPLATES[state.tpl].frameless)return;
@@ -4067,12 +4663,53 @@ function init(){
   $("saveBackdrop").addEventListener("click",function(e){
     if(e.target===this)closeSaveSheet();
   });
+  /* Dazz-style navigation: bottom-right camera opens the replace sheet,
+     bottom-left thumbnail opens the wall, top-right dots open more */
+  $("camSwitchBtn").addEventListener("click",function(){openSheet("replaceBackdrop")});
+  $("focalCapsule").addEventListener("click",function(){openSheet("replaceBackdrop")});
+  $("filmCapsule").addEventListener("click",function(){
+    openSheet("replaceBackdrop");
+    setTimeout(function(){
+      var sheet=$("replaceSheet"),lib=$("filmLib");
+      if(sheet&&lib)sheet.scrollTop=Math.max(0,lib.offsetTop-70);
+    },60);
+  });
+  $("replaceCloseBtn").addEventListener("click",function(){closeSheet("replaceBackdrop")});
+  $("replaceCloseX").addEventListener("click",function(){closeSheet("replaceBackdrop")});
+  $("wallThumbBtn").addEventListener("click",function(){openSheet("wallBackdrop")});
+  $("wallCloseBtn").addEventListener("click",function(){closeSheet("wallBackdrop")});
+  $("moreBtn").addEventListener("click",function(){openSheet("moreBackdrop")});
+  $("moreCloseBtn").addEventListener("click",function(){closeSheet("moreBackdrop")});
+  $("captionBtn").addEventListener("click",function(){
+    openSheet("moreBackdrop");
+    setTimeout(function(){
+      var sheet=$("moreSheet"),sec=$("captionSection");
+      if(sheet&&sec)sheet.scrollTop=Math.max(0,sec.offsetTop-60);
+      $("captionInput").focus({preventScroll:true});
+    },380);
+  });
+  ["replaceBackdrop","wallBackdrop","moreBackdrop"].forEach(function(id){
+    $(id).addEventListener("click",function(e){if(e.target===this)closeSheet(id)});
+  });
+  /* exposure capsule cycles in half stops; fine slider lives in More */
+  $("evCapsule").addEventListener("click",function(){
+    var steps=[0,0.5,1,1.5,2,-1.5,-1,-0.5];
+    var cur=steps.indexOf(Math.round(state.ev*2)/2);
+    state.ev=steps[(cur+1)%steps.length];
+    afterExposureChange();
+    toast(state.ev===0?"曝光补偿：0":"曝光补偿："+(state.ev>0?"+":"")+state.ev.toFixed(1)+" EV");
+  });
+  window.addEventListener("resize",fitCanvas);
+  window.addEventListener("orientationchange",function(){setTimeout(fitCanvas,120)});
   document.addEventListener("keydown",function(e){
     if(e.key!=="Escape")return;
     if(viewerState.open)closeViewer();
     else if(!$("confirmBackdrop").hidden)closeConfirm();
     else if(!$("batchBackdrop").hidden)closeBatchSheet();
     else if(!$("saveBackdrop").hidden)closeSaveSheet();
+    else if(sheetOpen("replaceBackdrop"))closeSheet("replaceBackdrop");
+    else if(sheetOpen("wallBackdrop"))closeSheet("wallBackdrop");
+    else if(sheetOpen("moreBackdrop"))closeSheet("moreBackdrop");
   });
   initViewer();
 
