@@ -5,8 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
+<!-- PWA: installable on the GitHub Pages deployment (manifest.json / sw.js /
+     icon-*.png sit next to this file there). The manifest link and service
+     worker are only wired up on that host, so previews without those files
+     (e.g. inside Muse) stay error-free. iOS reads the apple-* tags below. -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="实况相机">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="data:,">
 <title>实况拍立得相机</title>
+<script>
+(function(){
+  try{
+    if(!/(^|\.)github\.io$/.test(location.hostname))return;
+    var m=document.createElement("link");
+    m.rel="manifest";m.href="manifest.json";
+    document.head.appendChild(m);
+    var f=document.querySelector('link[rel="icon"]');
+    if(f){f.href="icon-192.png";f.type="image/png"}
+    if("serviceWorker" in navigator){
+      window.addEventListener("load",function(){
+        navigator.serviceWorker.register("sw.js").catch(function(){});
+      });
+    }
+  }catch(e){}
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
@@ -522,6 +548,27 @@
     max-width:min(92vw,500px);text-align:center;
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
+  /* PWA install guide (more sheet) + standalone safe areas */
+  .pwa-steps{display:grid;gap:10px;margin:0}
+  .pwa-step{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line-soft);
+    border-radius:16px;background:var(--card);padding:13px 15px}
+  .pwa-step .pwa-ico{flex:none;width:34px;height:34px;border-radius:10px;display:flex;
+    align-items:center;justify-content:center;background:var(--card3);color:#fff}
+  .pwa-step .pwa-ico svg{width:19px;height:19px}
+  .pwa-step p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.7}
+  .pwa-step p b{color:var(--ink);font-weight:600}
+  @media(display-mode:standalone){
+    body{background:#000}
+    /* black-translucent status bar overlays the page: keep the top
+       capsules below the notch and the shutter dock above the home bar */
+    .app{height:100dvh;
+      padding-top:env(safe-area-inset-top,0px);
+      padding-left:env(safe-area-inset-left,0px);
+      padding-right:env(safe-area-inset-right,0px)}
+    .controls{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+    .sheet{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+    .save-sheet{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+  }
   @media(prefers-reduced-motion:reduce){
     .flash-overlay.go{animation:none}
     .live-dot.on{animation:none}
@@ -1331,7 +1378,24 @@
       </div>
     </section>
 
-    
+    <section class="section" id="pwaSection" aria-labelledby="pwaTitle" hidden>
+      <h2 id="pwaTitle">装到桌面，像 App 一样用</h2>
+      <p class="sub">添加到主屏幕后，桌面会出现「实况相机」图标，点开全屏运行，没有浏览器地址栏，断网也能打开拍。</p>
+      <div class="pwa-steps">
+        <div class="pwa-step">
+          <span class="pwa-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m0 0L8.5 7.5M12 4l3.5 3.5"/><path d="M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7"/></svg></span>
+          <p><b>iPhone（Safari）：</b>点底部<b>分享</b>按钮，往下滑选<b>「添加到主屏幕」</b>，再点「添加」。</p>
+        </div>
+        <div class="pwa-step">
+          <span class="pwa-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg></span>
+          <p><b>安卓（Chrome）：</b>点右上角菜单，选<b>「安装应用」</b>或<b>「添加到主屏幕」</b>。</p>
+        </div>
+      </div>
+      <div class="btn-row" id="pwaInstallRow" style="margin-top:12px" hidden>
+        <button class="btn primary wide" id="pwaInstallBtn" type="button">安装到桌面</button>
+      </div>
+    </section>
+
   </div>
 </div>
 
@@ -4712,6 +4776,30 @@ function init(){
     else if(sheetOpen("moreBackdrop"))closeSheet("moreBackdrop");
   });
   initViewer();
+
+  /* PWA install guide: only in a real browser tab (not inside Muse's
+     frame) and only until the app is installed / opened standalone */
+  (function(){
+    var sec=$("pwaSection");
+    if(!sec)return;
+    var standalone=false,topLevel=false;
+    try{standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true}catch(e){}
+    try{topLevel=window.self===window.top}catch(e){}
+    if(standalone||!topLevel)return;
+    sec.hidden=false;
+    var deferred=null;
+    window.addEventListener("beforeinstallprompt",function(e){
+      e.preventDefault();deferred=e;
+      var row=$("pwaInstallRow");if(row)row.hidden=false;
+    });
+    var btn=$("pwaInstallBtn");
+    if(btn)btn.addEventListener("click",function(){
+      if(!deferred)return;
+      deferred["prompt"](); /* BeforeInstallPromptEvent, not window.prompt */
+      if(deferred.userChoice)deferred.userChoice.then(function(){deferred=null});
+    });
+    window.addEventListener("appinstalled",function(){sec.hidden=true});
+  })();
 
   /* auto-start the viewfinder as soon as the page opens */
   setTimeout(function(){startCamera(false)},350);
